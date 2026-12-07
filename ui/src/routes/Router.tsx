@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 import { Navigate, createBrowserRouter, type RouteObject } from 'react-router';
 import Loadable from '../layouts/full/shared/loadable/Loadable';
+import RouteError from '../views/error/RouteError';
 
 const FullLayout = Loadable(lazy(() => import('../layouts/full/FullLayout')));
 const BlankLayout = Loadable(lazy(() => import('../layouts/blank/BlankLayout')));
@@ -17,6 +18,7 @@ export const routes: RouteObject[] = [
   {
     path: '/',
     element: <FullLayout />,
+    errorElement: <RouteError />,
     children: [
       { index: true, element: <Dashboard /> },
       { path: 'sales', element: <Sales /> },
@@ -29,6 +31,7 @@ export const routes: RouteObject[] = [
   {
     path: '/',
     element: <BlankLayout />,
+    errorElement: <RouteError />,
     children: [
       { path: '404', element: <NotFound /> },
       { path: '*', element: <Navigate to="/404" replace /> },

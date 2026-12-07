@@ -5,6 +5,9 @@ import App from './App.tsx';
 import Spinner from './views/spinner/Spinner.tsx';
 import { load } from './lib/cache';
 import { get } from './lib/api';
+import { installChunkReload } from './lib/chunk-reload';
+
+installChunkReload();
 
 // Mulai ambil data SEKARANG, paralel dengan unduhan kode halaman (sebelumnya baru mulai setelah halaman tampil).
 if (import.meta.env.MODE !== 'test') {
