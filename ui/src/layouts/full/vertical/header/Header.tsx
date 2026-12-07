@@ -10,31 +10,25 @@ import { Sheet, SheetContent, SheetTitle } from 'src/components/ui/sheet';
 
 const Header = () => {
   const { theme, setTheme } = useTheme();
-  const [isSticky, setIsSticky] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setIsSticky(window.scrollY > 50);
     const onResize = () => window.innerWidth > 1279 && setIsOpen(false);
-    window.addEventListener('scroll', onScroll);
     window.addEventListener('resize', onResize);
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onResize);
-    };
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
   const dark = theme === 'dark';
 
   return (
     <>
-      <header className={`sticky top-0 z-[2] ${isSticky ? 'bg-white dark:bg-dark shadow-md' : 'bg-transparent'}`}>
-        <nav className="flex !max-w-full items-center justify-between rounded-none bg-transparent px-6 py-4">
+      <header className="sticky top-0 z-[2] border-b border-border bg-white dark:bg-dark">
+        <nav className="flex h-[52px] !max-w-full items-center justify-between rounded-none bg-transparent px-6 py-0">
           <button
             type="button"
             onClick={() => setIsOpen(true)}
             aria-label="Buka menu"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-foreground hover:bg-lightprimary hover:text-primary xl:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-foreground hover:bg-lightprimary hover:text-primary xl:hidden"
           >
             <IconMenu2 size={20} />
           </button>
@@ -51,7 +45,7 @@ const Header = () => {
               type="button"
               onClick={() => setTheme(dark ? 'light' : 'dark')}
               aria-label={dark ? 'Mode terang' : 'Mode gelap'}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-foreground hover:bg-lightprimary hover:text-primary dark:text-muted-foreground"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-foreground hover:bg-lightprimary hover:text-primary dark:text-muted-foreground"
             >
               {dark ? <IconSun size={20} /> : <IconMoon size={20} />}
             </button>

@@ -15,7 +15,7 @@ const FullLayout: FC = () => (
         </div>
         <div className="body-wrapper w-full bg-white dark:bg-dark">
           <Header />
-          <div className="container mx-auto px-6 py-30">
+          <div className="container mx-auto px-6 pt-8 pb-16">
             <main className="grow">
               <Outlet />
             </main>

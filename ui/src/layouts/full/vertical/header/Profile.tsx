@@ -22,7 +22,7 @@ const Profile = () => {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button" aria-label="Menu akun" className="flex cursor-pointer items-center gap-2 rounded-full hover:bg-lightprimary">
-            <img src={profileimg} alt="" height="35" width="35" className="rounded-full" />
+            <img src={profileimg} alt="" height="32" width="32" className="rounded-full" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-screen sm:w-[220px] pb-4 pt-3 rounded-sm">
