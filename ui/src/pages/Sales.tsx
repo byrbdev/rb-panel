@@ -12,7 +12,7 @@ import { Input } from 'src/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'src/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'src/components/ui/table';
 import { useAsync } from 'src/hooks/useAsync';
-import { useRealtime } from 'src/hooks/useRealtime';
+import { refetchAll } from 'src/lib/cache';
 import { usePagination } from 'src/hooks/usePagination';
 import { del, get } from 'src/lib/api';
 import { copyText, fmtDate, rupiah } from 'src/lib/format';
@@ -22,8 +22,7 @@ const ALL = 'all';
 
 export default function Sales() {
   const { toast, confirm } = useFeedback();
-  const q = useAsync(() => get<SalesResponse>('/api/sales'));
-  useRealtime(['sales', 'tools'], q.refresh);
+  const q = useAsync(() => get<SalesResponse>('/api/sales'), '/api/sales');
   const [search, setSearch] = useState('');
   const [toolFilter, setToolFilter] = useState(ALL);
   const [addOpen, setAddOpen] = useState(false);
@@ -56,10 +55,11 @@ export default function Sales() {
     });
     if (!yes) return;
     try {
+      q.setData((d) => (d ? { ...d, sales: d.sales.filter((x) => x.id !== s.id) } : d)); // seketika
       await del('/api/sales/' + encodeURIComponent(s.id));
-      q.setData((d) => (d ? { ...d, sales: d.sales.filter((x) => x.id !== s.id) } : d));
       toast.success('Catatan dihapus');
     } catch (e) {
+      q.setData((d) => (d && !d.sales.some((x) => x.id === s.id) ? { ...d, sales: [s, ...d.sales] } : d)); // kembalikan
       toast.error(e instanceof Error ? e.message : 'Gagal menghapus');
     }
   };
@@ -175,7 +175,12 @@ export default function Sales() {
         <Pagination page={pg.page} totalPages={pg.totalPages} from={pg.from} to={pg.to} total={filtered.length} onPage={pg.setPage} />
       </CardBox>
 
-      <AddSaleDialog open={addOpen} onOpenChange={setAddOpen} tools={tools} onApproved={(r) => { setResult(r); void q.reload(); }} />
+      <AddSaleDialog open={addOpen} onOpenChange={setAddOpen} tools={tools} onApproved={(r) => {
+          setResult(r);
+          // Tampilkan penjualan baru seketika; daftar user diperbarui oleh Realtime (dan disegarkan diam-diam sebagai cadangan).
+          q.setData((d) => (d && !d.sales.some((x) => x.id === r.sale.id) ? { ...d, sales: [r.sale, ...d.sales] } : d));
+          void refetchAll();
+        }} />
       <SaleResultDialog result={result} onClose={() => setResult(null)} />
     </>
   );

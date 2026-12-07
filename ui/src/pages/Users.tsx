@@ -13,10 +13,9 @@ import { Label } from 'src/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'src/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'src/components/ui/table';
 import { useAsync } from 'src/hooks/useAsync';
-import { useRealtime } from 'src/hooks/useRealtime';
 import { usePagination } from 'src/hooks/usePagination';
 import { get, post } from 'src/lib/api';
-import { byNewest, copyText, daysLeft, daysLeftLabel, fmtDate, isExpired, isFree, shortHwid } from 'src/lib/format';
+import { byNewest, copyText, daysLeft, daysLeftLabel, fmtDate, isExpired, isFree, shortHwid, todayIso } from 'src/lib/format';
 import type { License, UsersResponse } from 'src/lib/types';
 
 const ALL = 'all';
@@ -24,8 +23,7 @@ type EditForm = { tool_id: string; tool_nama: string; kode: string; username: st
 
 export default function Users() {
   const { toast, confirm, prompt } = useFeedback();
-  const q = useAsync(() => get<UsersResponse>('/api/users'));
-  useRealtime(['licenses', 'tools'], q.refresh);
+  const q = useAsync(() => get<UsersResponse>('/api/users'), '/api/users');
   const [syncing, setSyncing] = useState(false);
   const users = q.data?.users ?? [];
   const tools = q.data?.tools ?? [];
@@ -57,13 +55,26 @@ export default function Users() {
   }, [users, search, toolF, statusF, tipeF]);
   const pg = usePagination(filtered, 15);
 
-  const act = async (u: License, body: Record<string, unknown>, okMsg: string) => {
+  // Ganti / hapus satu baris di cache (Realtime ikut mengubah baris yang sama dengan nilai identik → tidak bentrok).
+  const putRow = (id: string, next: License | null) =>
+    q.setData((d) => (d ? { ...d, users: next ? d.users.map((x) => (x.id === id ? next : x)) : d.users.filter((x) => x.id !== id) } : d));
+
+  /**
+   * Optimistis: layar berubah SEKETIKA, lalu server (spreadsheet → Supabase) mengonfirmasi.
+   * Bila gagal, baris dikembalikan seperti semula dan pesan error ditampilkan.
+   */
+  const act = async (u: License, body: Record<string, unknown>, okMsg: string, optimistic?: License | null) => {
+    if (optimistic !== undefined) putRow(u.id, optimistic);
     try {
-      const r = await post<{ warning?: string }>('/api/users/action', { tool_id: u.tool_id, kode: u.kode, ...body });
+      const r = await post<{ warning?: string; license?: License }>('/api/users/action', { tool_id: u.tool_id, kode: u.kode, ...body });
+      if (r.license) putRow(u.id, r.license);
       toast.success(okMsg);
       if (r.warning) toast.info(r.warning);
-      await q.refresh();
     } catch (e) {
+      if (optimistic !== undefined) {
+        if (optimistic === null) q.setData((d) => (d && !d.users.some((x) => x.id === u.id) ? { ...d, users: [...d.users, u] } : d));
+        else putRow(u.id, u);
+      }
       toast.error(e instanceof Error ? e.message : 'Gagal');
     }
   };
@@ -86,21 +97,26 @@ export default function Users() {
   };
 
   const resetHwid = async (u: License) => {
-    if (await confirm({ title: 'Reset HWID?', text: `${u.kode} bisa dipakai di PC lain setelah direset.`, confirmLabel: 'Reset' })) await act(u, { action: 'reset_hwid' }, 'HWID direset');
+    if (await confirm({ title: 'Reset HWID?', text: `${u.kode} bisa dipakai di PC lain setelah direset.`, confirmLabel: 'Reset' })) await act(u, { action: 'reset_hwid' }, 'HWID direset', { ...u, hwid: '-' });
   };
   const toggle = (u: License) => {
     const next = u.status === 'NONAKTIF' ? 'AKTIF' : 'NONAKTIF';
-    return act(u, { action: 'set_status', status: next }, next === 'AKTIF' ? 'User diaktifkan' : 'User dinonaktifkan');
+    return act(u, { action: 'set_status', status: next }, next === 'AKTIF' ? 'User diaktifkan' : 'User dinonaktifkan', { ...u, status: next });
   };
   const extend = async (u: License) => {
     const v = await prompt({ title: 'Perpanjang berapa hari?', text: 'Dihitung dari tanggal expire (atau hari ini bila sudah expire).', label: 'Jumlah hari', initial: '30', type: 'number', confirmLabel: 'Perpanjang' });
     if (v === null) return;
     const days = Number(v);
     if (!Number.isInteger(days) || days < 1) return toast.error('Jumlah hari tidak valid');
-    await act(u, { action: 'extend', days }, `Diperpanjang ${days} hari`);
+    // Sama dengan server: dari expire saat ini bila masih berlaku, kalau sudah lewat dari hari ini.
+    const t = todayIso();
+    const base = u.expire && u.expire >= t ? u.expire : t;
+    const d = new Date(base + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + days);
+    await act(u, { action: 'extend', days }, `Diperpanjang ${days} hari`, { ...u, expire: d.toISOString().slice(0, 10) });
   };
   const remove = async (u: License) => {
-    if (await confirm({ title: 'Hapus kode akses?', text: `${u.kode} (${u.username}) dihapus dari spreadsheet ${u.tool_nama}. Tidak bisa dibatalkan.`, confirmLabel: 'Ya, hapus', destructive: true })) await act(u, { action: 'delete' }, 'Kode dihapus');
+    if (await confirm({ title: 'Hapus kode akses?', text: `${u.kode} (${u.username}) dihapus dari spreadsheet ${u.tool_nama}. Tidak bisa dibatalkan.`, confirmLabel: 'Ya, hapus', destructive: true })) await act(u, { action: 'delete' }, 'Kode dihapus', null);
   };
   const copy = async (t: string) => ((await copyText(t)) ? toast.success('Kode disalin') : toast.error('Gagal menyalin'));
 
@@ -116,10 +132,11 @@ export default function Users() {
     if (edit.mulai && edit.expire && edit.expire < edit.mulai) return setEditError('Tanggal expire tidak boleh sebelum tanggal mulai.');
     setSaving(true);
     try {
-      await post('/api/users/action', { action: 'update', tool_id: edit.tool_id, kode: edit.kode, username: edit.username.trim(), mulai: edit.mulai, expire: edit.expire, tipe: edit.tipe, status: edit.status, hwid: edit.hwid });
+      const r = await post<{ license?: License }>('/api/users/action', { action: 'update', tool_id: edit.tool_id, kode: edit.kode, username: edit.username.trim(), mulai: edit.mulai, expire: edit.expire, tipe: edit.tipe, status: edit.status, hwid: edit.hwid });
       setEdit(null);
       toast.success('User diperbarui');
-      await q.reload();
+      const old = users.find((x) => x.tool_id === edit.tool_id && x.kode === edit.kode);
+      if (r.license && old) putRow(old.id, r.license);
     } catch (err) {
       setEditError(err instanceof Error ? err.message : 'Gagal menyimpan');
     } finally {

@@ -7,19 +7,14 @@ import { NEW_USERS_LIMIT, NewUsersTable } from 'src/components/dashboard/NewUser
 import { ErrorAlert, Notice, PageHeader } from 'src/components/shared/Common';
 import { Button } from 'src/components/ui/button';
 import { useAsync } from 'src/hooks/useAsync';
-import { useRealtime } from 'src/hooks/useRealtime';
 import { get } from 'src/lib/api';
 import { number, todayIso } from 'src/lib/format';
 import { dashboardStats, newUsersSeries, newestUsers, salesSeries } from 'src/lib/stats';
 import type { SalesResponse, UsersResponse } from 'src/lib/types';
 
 export default function Dashboard() {
-  const usersQ = useAsync(() => get<UsersResponse>('/api/users'));
-  const salesQ = useAsync(() => get<SalesResponse>('/api/sales'));
-  useRealtime(['sales', 'licenses', 'tools'], () => {
-    void usersQ.refresh();
-    void salesQ.refresh();
-  });
+  const usersQ = useAsync(() => get<UsersResponse>('/api/users'), '/api/users');
+  const salesQ = useAsync(() => get<SalesResponse>('/api/sales'), '/api/sales');
   const users = useMemo(() => usersQ.data?.users ?? [], [usersQ.data]);
   const sales = useMemo(() => salesQ.data?.sales ?? [], [salesQ.data]);
   const today = todayIso();

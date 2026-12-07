@@ -13,15 +13,13 @@ import { Input } from 'src/components/ui/input';
 import { Label } from 'src/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'src/components/ui/table';
 import { useAsync } from 'src/hooks/useAsync';
-import { useRealtime } from 'src/hooks/useRealtime';
 import { del, get, post, put } from 'src/lib/api';
 import { rupiah } from 'src/lib/format';
 import type { Tool } from 'src/lib/types';
 
 export default function Tools() {
   const { toast, confirm } = useFeedback();
-  const q = useAsync(async () => (await get<{ tools: Tool[] }>('/api/tools')).tools);
-  useRealtime(['tools'], q.refresh);
+  const q = useAsync(async () => (await get<{ tools: Tool[] }>('/api/tools')).tools, '/api/tools');
   const tools = q.data ?? [];
 
   const [open, setOpen] = useState(false);

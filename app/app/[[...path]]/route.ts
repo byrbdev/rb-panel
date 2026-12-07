@@ -22,11 +22,18 @@ const TYPES: Record<string, string> = {
 
 const notFound = () => new NextResponse("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 
+// Berkas ber-hash tidak berubah selama deployment ini hidup → simpan di memori (hindari baca disk tiap request).
+const memo = new Map<string, Buffer>();
+
 async function read(rel: string): Promise<Buffer | null> {
+  const hit = memo.get(rel);
+  if (hit) return hit;
   const full = path.join(ROOT, rel);
   if (!full.startsWith(ROOT + path.sep)) return null; // anti path-traversal
   try {
-    return await readFile(full);
+    const buf = await readFile(full);
+    if (memo.size < 200) memo.set(rel, buf);
+    return buf;
   } catch {
     return null;
   }
@@ -49,7 +56,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ path?: str
 
   // Rute SPA (/app, /app/sales, ...) → index.html. Di sini cek admin sungguhan (bukan sekadar sesi valid).
   try {
-    await requireAdmin();
+    await requireAdmin(false);
   } catch {
     return NextResponse.redirect(new URL("/signin", _req.url));
   }

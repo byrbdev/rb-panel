@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import CardBox from 'src/components/shared/CardBox';
-import ChartBox from 'src/components/shared/ChartBox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'src/components/ui/select';
 import { Skeleton } from 'src/components/ui/skeleton';
 import { RANGE_LABEL, type Range } from 'src/lib/stats';
@@ -17,6 +16,9 @@ interface Props {
   formatTip?: (v: number) => string;
   testId: string;
 }
+
+// ApexCharts ±600 KB: dimuat terpisah supaya kartu & tabel langsung tampil tanpa menunggu grafik.
+const ChartBox = lazy(() => import('src/components/shared/ChartBox'));
 
 export function ChartCard({ title, subtitle, type, color, name, loading, series, formatY, formatTip, testId }: Props) {
   const [range, setRange] = useState<Range>('6m');
@@ -41,7 +43,11 @@ export function ChartCard({ title, subtitle, type, color, name, loading, series,
           </SelectContent>
         </Select>
       </div>
-      {loading ? <Skeleton className="h-[280px] w-full" /> : <ChartBox type={type} color={color} name={name} labels={labels} values={values} formatY={formatY} formatTip={formatTip} />}
+      {loading ? <Skeleton className="h-[280px] w-full" /> : (
+        <Suspense fallback={<Skeleton className="h-[280px] w-full" />}>
+          <ChartBox type={type} color={color} name={name} labels={labels} values={values} formatY={formatY} formatTip={formatTip} />
+        </Suspense>
+      )}
     </CardBox>
   );
 }

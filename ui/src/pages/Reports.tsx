@@ -8,15 +8,13 @@ import { Input } from 'src/components/ui/input';
 import { Skeleton } from 'src/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'src/components/ui/table';
 import { useAsync } from 'src/hooks/useAsync';
-import { useRealtime } from 'src/hooks/useRealtime';
 import { get } from 'src/lib/api';
 import { monthLabel, monthShort, number, rupiah, todayIso } from 'src/lib/format';
 import { monthIncome, monthReport, shiftMonth } from 'src/lib/stats';
 import type { SalesResponse } from 'src/lib/types';
 
 export default function Reports() {
-  const q = useAsync(() => get<SalesResponse>('/api/sales'));
-  useRealtime(['sales'], q.refresh);
+  const q = useAsync(() => get<SalesResponse>('/api/sales'), '/api/sales');
   const thisMonth = todayIso().slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
   const sales = useMemo(() => q.data?.sales ?? [], [q.data]);

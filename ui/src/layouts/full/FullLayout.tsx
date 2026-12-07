@@ -3,9 +3,11 @@ import { Outlet } from 'react-router';
 import Sidebar from './vertical/sidebar/Sidebar';
 import Header from './vertical/header/Header';
 import { AuthProvider } from 'src/components/provider/auth-provider';
+import { LiveBridge } from 'src/components/provider/live-bridge';
 
 const FullLayout: FC = () => (
   <AuthProvider>
+    <LiveBridge />
     <div className="flex w-full min-h-screen">
       <div className="page-wrapper flex w-full">
         <div className="xl:block hidden">

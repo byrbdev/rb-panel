@@ -13,7 +13,6 @@ import { Input } from 'src/components/ui/input';
 import { Label } from 'src/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'src/components/ui/table';
 import { useAsync } from 'src/hooks/useAsync';
-import { useRealtime } from 'src/hooks/useRealtime';
 import { get, post, put } from 'src/lib/api';
 import { copyText } from 'src/lib/format';
 import type { Tool } from 'src/lib/types';
@@ -36,8 +35,7 @@ interface Conn {
 export default function Settings() {
   const { toast, confirm } = useFeedback();
   const { username } = useAuth();
-  const q = useAsync(() => get<SettingsResponse>('/api/settings'));
-  useRealtime(['tools', 'settings'], q.refresh);
+  const q = useAsync(() => get<SettingsResponse>('/api/settings'), '/api/settings');
   const tools = q.data?.tools ?? [];
   const [tests, setTests] = useState<TestState>({});
 

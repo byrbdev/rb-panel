@@ -2,7 +2,12 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
-afterEach(() => cleanup());
+import { clearCache } from 'src/lib/cache';
+
+afterEach(() => {
+  cleanup();
+  clearCache();
+});
 
 // ApexCharts tidak bisa merender SVG di jsdom — cukup kerangka yang memuat datanya.
 vi.mock('react-apexcharts', () => ({

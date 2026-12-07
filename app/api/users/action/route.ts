@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getLicense, getToolFull, licenseCall, patchLicense, removeLicense, type Tool } from "@/lib/store";
+import { getLicense, getToolFull, licenseCall, patchLicense, removeLicense, toLicense, type Tool } from "@/lib/store";
 import { GasError } from "@/lib/gas";
 import { HttpError } from "@/lib/auth";
 import { enforce } from "@/lib/ratelimit";
@@ -29,24 +29,27 @@ async function pushToSheet(tool: Tool, params: Record<string, string | number | 
 }
 
 export const POST = handle(async (req: NextRequest, _c, me) => {
-  await enforce(`useract:${me.id}`, 60, 60);
+  const limited = enforce(`useract:${me.id}`, 60, 60);
+  limited.catch(() => undefined); // cegah unhandled rejection bila validasi gagal lebih dulu
   const b = await readJson(req);
   if (!b) return fail("Body tidak valid");
-  const tool = await getToolFull(String(b.tool_id ?? ""));
-  if (!tool) return fail("Tool tidak ditemukan", 404);
   const kode = String(b.kode ?? "").trim().toUpperCase();
   if (!KODE_RE.test(kode)) return fail("Kode akses tidak valid");
-  const lic = await getLicense(tool.id, kode);
+  const toolId = String(b.tool_id ?? "");
+  // Rate limit, data tool, dan baris kode diambil BERSAMAAN.
+  const [, tool, lic] = await Promise.all([limited, getToolFull(toolId), getLicense(toolId, kode)]);
+  if (!tool) return fail("Tool tidak ditemukan", 404);
   if (!lic) return fail("Kode tidak ditemukan", 404);
 
   let warning: string | undefined;
   let extra: Record<string, unknown> = {};
   let message: string;
+  let updated: Record<string, unknown> | null = null;
 
   switch (b.action) {
     case "reset_hwid":
       warning = await pushToSheet(tool, { action: "reset_hwid", kode });
-      await patchLicense(tool.id, kode, { hwid: "-" });
+      updated = await patchLicense(tool.id, kode, { hwid: "-" });
       message = "HWID direset";
       break;
 
@@ -54,7 +57,7 @@ export const POST = handle(async (req: NextRequest, _c, me) => {
       const status = String(b.status).toUpperCase();
       if (!STATUS.has(status)) return fail("Status tidak valid");
       warning = await pushToSheet(tool, { action: "set_status", kode, status });
-      await patchLicense(tool.id, kode, { status });
+      updated = await patchLicense(tool.id, kode, { status });
       message = "Status diperbarui";
       break;
     }
@@ -67,7 +70,7 @@ export const POST = handle(async (req: NextRequest, _c, me) => {
       const cur = String(lic.expire ?? "");
       const next = addDays(DATE_RE.test(cur) && cur >= t ? cur : t, days);
       warning = await pushToSheet(tool, { action: "update_row", kode, expire: next });
-      await patchLicense(tool.id, kode, { expire: next });
+      updated = await patchLicense(tool.id, kode, { expire: next });
       extra = { expire: next };
       message = "Expire diperpanjang";
       break;
@@ -99,7 +102,7 @@ export const POST = handle(async (req: NextRequest, _c, me) => {
       }
       if (!Object.keys(p).length) return fail("Tidak ada perubahan");
       warning = await pushToSheet(tool, { action: "update_row", kode, ...p });
-      await patchLicense(tool.id, kode, p);
+      updated = await patchLicense(tool.id, kode, p);
       message = "User diperbarui";
       break;
     }
@@ -115,5 +118,5 @@ export const POST = handle(async (req: NextRequest, _c, me) => {
   }
 
   await audit(me.id, `user_${String(b.action)}`, { tool: tool.nama, kode });
-  return ok({ message, warning, ...extra });
+  return ok({ message, warning, license: updated ? toLicense(updated, tool.nama) : undefined, ...extra });
 });

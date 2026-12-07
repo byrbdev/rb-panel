@@ -15,7 +15,7 @@ export const fail = (message: string, status = 400) =>
 export function handle<C = unknown>(fn: (req: NextRequest, ctx: C, me: Me) => Promise<NextResponse>) {
   return async (req: NextRequest, ctx: C): Promise<NextResponse> => {
     try {
-      const me = await requireAdmin();
+      const me = await requireAdmin(req.method !== "GET" && req.method !== "HEAD");
       return await fn(req, ctx, me);
     } catch (err) {
       return toResponse(err);

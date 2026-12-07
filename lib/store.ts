@@ -9,16 +9,23 @@ import { HttpError } from "./auth";
 
 type Row = Record<string, unknown>;
 
-/** PostgREST membatasi 1000 baris per request — ambil semua halaman. */
-async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
-  const out: T[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await build(from, from + 999);
-    if (error) throw new Error(error.message);
-    out.push(...(data ?? []));
-    if (!data || data.length < 1000) break;
+type Page<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null; count?: number | null }>;
+
+/** PostgREST membatasi 1000 baris per request: ambil halaman pertama (+ total), sisanya PARALEL. */
+async function fetchAll<T>(build: (from: number, to: number, first: boolean) => Page<T>): Promise<T[]> {
+  const first = await build(0, 999, true);
+  if (first.error) throw new Error(first.error.message);
+  const rows = first.data ?? [];
+  const total = first.count ?? rows.length;
+  if (rows.length < 1000 || total <= 1000) return rows;
+  const starts: number[] = [];
+  for (let from = 1000; from < total; from += 1000) starts.push(from);
+  const rest = await Promise.all(starts.map((from) => build(from, from + 999, false)));
+  for (const r of rest) {
+    if (r.error) throw new Error(r.error.message);
+    rows.push(...(r.data ?? []));
   }
-  return out;
+  return rows;
 }
 
 // ── Tools ───────────────────────────────────────────────────────────────────
@@ -65,10 +72,12 @@ export async function getTool(id: string): Promise<PublicTool | null> {
 
 /** Tool + rahasia koneksi (URL script, token). HANYA untuk dipakai server. */
 export async function getToolFull(id: string): Promise<Tool | null> {
-  const t = await getTool(id);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  // Dua query berjalan bersamaan (bukan berurutan).
+  const [t, sec] = await Promise.all([getTool(id), admin().from("tool_secrets").select("script_url,token,sheet_id").eq("tool_id", id).maybeSingle()]);
   if (!t) return null;
-  const { data, error } = await admin().from("tool_secrets").select("script_url,token,sheet_id").eq("tool_id", id).maybeSingle();
-  if (error) throw new Error(error.message);
+  if (sec.error) throw new Error(sec.error.message);
+  const data = sec.data;
   return { ...t, script_url: String(data?.script_url ?? ""), token: String(data?.token ?? ""), sheet_id: String(data?.sheet_id ?? "") };
 }
 
@@ -125,6 +134,7 @@ export async function deleteTool(id: string) {
 
 // ── Licenses (kode akses) ───────────────────────────────────────────────────
 export interface License {
+  id: string;
   kode: string;
   username: string;
   mulai: string;
@@ -140,6 +150,7 @@ export interface License {
 
 const LIC_COLS = "id,seq,tool_id,kode,username,mulai,expire,hwid,status,tipe,daftar";
 export const toLicense = (r: Row, toolNama: string): License => ({
+  id: String(r.id),
   kode: String(r.kode),
   username: String(r.username ?? ""),
   mulai: String(r.mulai ?? ""),
@@ -153,9 +164,13 @@ export const toLicense = (r: Row, toolNama: string): License => ({
   tool_nama: toolNama,
 });
 
-export async function listLicenses(tools: PublicTool[]): Promise<License[]> {
+/** Baris mentah (tanpa nama tool) — bisa dijalankan paralel dengan getTools(). */
+export async function listLicenseRows(): Promise<Row[]> {
+  return fetchAll<Row>((a, b, first) => admin().from("licenses").select(LIC_COLS, first ? { count: "exact" } : undefined).order("seq").range(a, b));
+}
+
+export function mapLicenses(rows: Row[], tools: PublicTool[]): License[] {
   const names = new Map(tools.map((t) => [t.id, t.nama]));
-  const rows = await fetchAll<Row>((a, b) => admin().from("licenses").select(LIC_COLS).order("seq").range(a, b));
   return rows.map((r) => toLicense(r, names.get(String(r.tool_id)) ?? ""));
 }
 
@@ -165,9 +180,10 @@ export async function getLicense(toolId: string, kode: string): Promise<Row | nu
   return data;
 }
 
-export async function patchLicense(toolId: string, kode: string, patch: Row) {
-  const { error } = await admin().from("licenses").update(patch).eq("tool_id", toolId).eq("kode", kode);
+export async function patchLicense(toolId: string, kode: string, patch: Row): Promise<Row | null> {
+  const { data, error } = await admin().from("licenses").update(patch).eq("tool_id", toolId).eq("kode", kode).select(LIC_COLS).maybeSingle();
   if (error) throw new Error(error.message);
+  return data;
 }
 
 export async function removeLicense(toolId: string, kode: string) {
@@ -225,7 +241,7 @@ export const toSale = (r: Row): Sale => ({
 });
 
 export async function getSales(): Promise<Sale[]> {
-  const rows = await fetchAll<Row>((a, b) => admin().from("sales").select("*").order("created_at", { ascending: false }).range(a, b));
+  const rows = await fetchAll<Row>((a, b, first) => admin().from("sales").select("*", first ? { count: "exact" } : undefined).order("created_at", { ascending: false }).range(a, b));
   return rows.map(toSale);
 }
 

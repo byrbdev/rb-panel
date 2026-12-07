@@ -10,6 +10,7 @@ export interface Tool {
 }
 
 export interface License {
+  id: string;
   kode: string;
   username: string;
   mulai: string;

@@ -76,6 +76,8 @@ function doGet(e) {
         case 'reset_hwid':    return out_(setCell_(p, 5, '-', 'HWID direset'));
         case 'set_status':    return out_(setCell_(p, 6, String(p.status || 'AKTIF').toUpperCase(), 'Status diperbarui'));
         case 'add_row':       return out_(addRow_(p));
+        case 'add_rows':      return out_(addRows_(p));
+        case 'delete_rows':   return out_(deleteRows_(p));
         case 'update_row':    return out_(updateRow_(p));
         case 'delete_row':    return out_(deleteRow_(p));
         case 'extend_expire': return out_(extendExpire_(p));
@@ -105,11 +107,14 @@ function ping_(p) {
   return { success: true, message: 'Terhubung', spreadsheet: ss.getName(), sheet: name, sheet_found: !!ws, rows: ws ? Math.max(ws.getLastRow() - 1, 0) : 0 };
 }
 
+// Hanya membaca kolom A (kode) — jauh lebih cepat daripada membaca seluruh sheet.
 function findRow_(ws, kode) {
-  var data = ws.getRange(1, 1, Math.max(ws.getLastRow(), 1), 1).getValues();
+  var last = ws.getLastRow();
+  if (last < 2) return -1;
+  var col = ws.getRange(2, 1, last - 1, 1).getValues();
   var k = String(kode || '').toUpperCase();
-  for (var i = 1; i < data.length; i++) {
-    if (String(data[i][0]).toUpperCase() === k) return i + 1;
+  for (var i = 0; i < col.length; i++) {
+    if (String(col[i][0]).toUpperCase() === k) return i + 2;
   }
   return -1;
 }
@@ -170,11 +175,30 @@ function notifyPanel_(kode, hwid) {
     if (!url || !toolId || !token) return;
     var ts = Math.floor(Date.now() / 1000);
     var sig = hex_(Utilities.computeHmacSha256Signature(toolId + '|' + kode + '|' + hwid + '|' + ts, token));
-    UrlFetchApp.fetch(url.replace(/\/+$/, '') + '/api/hooks/hwid', {
+    var res = UrlFetchApp.fetch(url.replace(/\/+$/, '') + '/api/hooks/hwid', {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       payload: JSON.stringify({ tool_id: toolId, kode: kode, hwid: hwid, ts: ts, sig: sig })
     });
-  } catch (err) { /* abaikan */ }
+    if (res.getResponseCode() !== 200) console.error('notifyPanel gagal: HTTP ' + res.getResponseCode() + ' ' + res.getContentText().slice(0, 200));
+  } catch (err) {
+    console.error('notifyPanel error: ' + err); // lihat di Apps Script → Executions
+  }
+}
+
+// ▶ JALANKAN SEKALI dari editor (pilih fungsi ini → Run): memberi izin "connect to an external service" dan memeriksa
+//   PANEL_URL/TOOL_ID. Hasil di Execution log. Setelah itu: Deploy → Manage deployments → Versi baru.
+function testPanelHook() {
+  var pr = props_();
+  var url = pr.getProperty('PANEL_URL'), toolId = pr.getProperty('TOOL_ID');
+  if (!url) return console.log('❌ PANEL_URL belum diisi di Script properties');
+  if (!toolId) return console.log('❌ TOOL_ID belum diisi');
+  if (!pr.getProperty('TOKEN')) return console.log('❌ TOKEN belum diisi');
+  var res = UrlFetchApp.fetch(url.replace(/\/+$/, '') + '/api/hooks/hwid', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify({ tool_id: toolId, kode: 'TES-HOOK', hwid: 'TES', ts: Math.floor(Date.now() / 1000), sig: '0'.repeat(64) })
+  });
+  var code = res.getResponseCode();
+  console.log(code === 401 ? '✅ Panel terjangkau (HTTP 401 = tanda tangan uji sengaja salah, NORMAL). Webhook siap.' : '⚠️ Respons tak terduga: HTTP ' + code);
 }
 
 function addRow_(p) {
@@ -189,6 +213,36 @@ function addRow_(p) {
   var r = ws.getLastRow();
   ws.getRange(r, 3, 1, 2).setNumberFormat('@').setValues([[row[2], row[3]]]);
   return { success: true, message: 'Kode ditambahkan' };
+}
+
+// Tambah BANYAK kode sekaligus (satu penjualan = beberapa PC) dalam satu panggilan. Semua atau tidak sama sekali.
+function addRows_(p) {
+  var ws = licenseSheet_(p);
+  var kodes = String(p.kodes || '').split(',').map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean);
+  if (!kodes.length || kodes.length > 100) return { success: false, message: 'Jumlah kode tidak valid' };
+  var last = ws.getLastRow();
+  var have = {};
+  if (last >= 2) ws.getRange(2, 1, last - 1, 1).getValues().forEach(function (r) { have[String(r[0]).toUpperCase()] = true; });
+  for (var i = 0; i < kodes.length; i++) if (have[kodes[i]]) return { success: false, message: 'Kode sudah ada', duplicate: true };
+  var rows = kodes.map(function (k) {
+    return [k, p.username || '', p.mulai || today_(), p.expire || '', p.hwid || '-', String(p.status || 'AKTIF').toUpperCase(), String(p.tipe || 'REGULAR').toUpperCase(), Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss')];
+  });
+  ws.getRange(Math.max(last, 1) + 1, 1, rows.length, 8).setNumberFormat('@').setValues(rows);
+  return { success: true, message: rows.length + ' kode ditambahkan' };
+}
+
+function deleteRows_(p) {
+  var ws = licenseSheet_(p);
+  var del = {};
+  String(p.kodes || '').split(',').forEach(function (s) { s = s.trim().toUpperCase(); if (s) del[s] = true; });
+  var last = ws.getLastRow(), n = 0;
+  if (last >= 2) {
+    var col = ws.getRange(2, 1, last - 1, 1).getValues();
+    for (var i = col.length - 1; i >= 0; i--) {
+      if (del[String(col[i][0]).toUpperCase()]) { ws.deleteRow(i + 2); n++; }
+    }
+  }
+  return { success: true, message: n + ' kode dihapus' };
 }
 
 function updateRow_(p) {

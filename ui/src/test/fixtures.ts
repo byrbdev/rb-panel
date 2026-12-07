@@ -13,7 +13,7 @@ export const TOOLS: Tool[] = [
 ];
 
 let row = 1;
-const lic = (o: Partial<License>): License => ({ kode: 'RB-X', username: 'U', mulai: iso(-1), expire: iso(10), hwid: '-', status: 'AKTIF', tipe: 'REGULAR', daftar: '', row: row++, tool_id: 't_spx', tool_nama: 'AWB (SPX)', ...o });
+const lic = (o: Partial<License>): License => ({ id: 'lic_' + row, kode: 'RB-X', username: 'U', mulai: iso(-1), expire: iso(10), hwid: '-', status: 'AKTIF', tipe: 'REGULAR', daftar: '', row: row++, tool_id: 't_spx', tool_nama: 'AWB (SPX)', ...o });
 
 // 3 aktif, 1 hampir expire (aktif), 1 expired, 1 nonaktif; 7 baris → untuk menguji batas 5 teratas
 export const USERS: License[] = [

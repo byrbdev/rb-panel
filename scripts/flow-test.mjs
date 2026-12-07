@@ -73,6 +73,7 @@ r = await F(asset, H); const js = await r.text();
 check("aset panel dengan sesi → 200 immutable", r.status === 200 && /immutable/.test(r.headers.get("cache-control") ?? ""), r.status);
 check("bundle panel TIDAK mengandung service key / secret", !/SUPABASE_SERVICE|service_role|SESSION_SECRET|0123456789abcdef0123/.test(js));
 check("aset panel TANPA sesi → ditolak", (await F(asset)).status === 307);
+check("aset panel dengan penanda login PALSU → ditolak", (await F(asset, { headers: { Cookie: `rb_t0=${Math.floor(Date.now() / 1000)}.${"0".repeat(64)}` } })).status === 307);
 check("rute SPA /app/sales → index.html", (await F("/app/sales", H)).status === 200);
 for (const bad of ["/app/assets/..%2f..%2fpackage.json", "/app/assets/%2e%2e/%2e%2e/.env", "/app/assets/..%5c..%5cpackage.json", "/app/nothing.js", "/app/assets/missing.js", "/app/assets/x.js.map", "/app/index.html", "/app/.env"]) {
   r = await F(bad, H); const t = await r.text();

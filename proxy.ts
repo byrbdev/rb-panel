@@ -37,6 +37,12 @@ export async function proxy(req: NextRequest) {
   // Webhook & login tidak butuh sesi; aset halaman login juga tidak.
   if (isPublic && pathname !== "/signin" && !pathname.startsWith("/signin/")) return NextResponse.next();
 
+  // Aset statis panel (JS/CSS/font ber-hash): cukup penanda login bertanda tangan (cookie rb_t0, murni hitungan lokal).
+  // Menghindari verifikasi token penuh untuk puluhan berkas per halaman. Data sensitif tetap lewat /api (verifikasi penuh).
+  if (pathname.startsWith("/app/assets/")) {
+    return (await t0Valid(env.sessionSecret, req.cookies.get(T0_COOKIE)?.value)) ? NextResponse.next() : NextResponse.redirect(new URL("/signin", req.url));
+  }
+
   // Verifikasi sesi (menyegarkan token bila perlu — pola resmi @supabase/ssr).
   let res = NextResponse.next({ request: req });
   let authed = false;

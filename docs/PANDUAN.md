@@ -129,3 +129,32 @@ Browser ──(cookie httpOnly)──► Next.js di Vercel ──► Supabase (s
 - Backup: Supabase → Database → Backups (plan berbayar harian) atau `pg_dump` berkala. Spreadsheet = salinan kode akses.
 - Rotasi `SESSION_SECRET` = semua admin harus login ulang.
 - Tes lokal: `npm ci && npm test && npm run build && npm run test:flow`.
+
+## 10. Performa (sudah dioptimasi) & pemecahan masalah
+
+**Wajib dilakukan setelah update ini**
+1. Supabase → SQL Editor → jalankan `supabase/migrations/002_perf.sql` (indeks; aman diulang).
+2. **Region Vercel = region Supabase.** `vercel.json` sudah memuat `"regions": ["sin1"]` (Singapore). Cek region Supabase-mu di
+   Project Settings → General. Bila bukan Singapore, ubah `sin1` ke region Vercel terdekat dengan Supabase-mu (mis. `bom1`, `hnd1`, `iad1`, `fra1`).
+   Beda benua = tiap query tambah ±200–300 ms — ini penyebab lemot nomor satu.
+3. Tempel ulang `apps-script/Code.gs` (atau `Code-AWB-gabungan.gs` untuk tool AWB), simpan, lalu **Deploy → Manage deployments → pensil → Versi baru → Deploy**
+   (URL tidak berubah). Versi baru menulis banyak kode dalam satu panggilan dan mencari baris lebih cepat. Bila script belum diperbarui, panel tetap jalan (otomatis jalur lama, lebih lambat).
+
+**Yang berubah**
+- Halaman tidak lagi memuat ulang dari nol: data di-cache, pindah halaman instan; data diperbarui diam-diam di belakang.
+- Aksi (perpanjang, nonaktif, reset HWID, edit, hapus) tampil **seketika**; bila server menolak, otomatis dikembalikan + pesan error.
+  Penyimpanan tetap spreadsheet → Supabase. Setuju penjualan masih menunggu Apps Script (±1–3 detik, tidak bisa dihilangkan) tapi kini satu panggilan untuk semua PC.
+- Realtime menerapkan perubahan per-baris (tanpa muat ulang tabel). Titik **Live** di header: hijau = tersambung, kuning = menyambung, merah = putus
+  (otomatis menyambung ulang + memuat ulang tiap 20 dtk selama putus).
+- Kode grafik (±600 KB) dan klien Realtime (±220 KB) dimuat belakangan; halaman lain di-prefetch saat idle.
+- Server: verifikasi login lokal untuk request baca, query dijalankan paralel, catatan audit setelah respons, aset statis tanpa verifikasi penuh.
+
+**HWID tidak muncul otomatis di panel?** Ada dua jalur; keduanya sekarang aktif:
+1. *Webhook* (instan): Script properties `PANEL_URL` (mis. `https://nama-app.vercel.app`, tanpa garis miring di akhir), `TOOL_ID` (dialog Setting → Hubungkan), `TOKEN`.
+   Lalu di editor Apps Script pilih fungsi **`testPanelHook`** → **Run** → setujui izin “connect to an external service” → lihat Execution log:
+   `✅ Panel terjangkau` = siap. **Lalu deploy Versi baru** (izin baru tidak aktif sebelum redeploy). Kegagalan webhook tercatat di Apps Script → Executions.
+2. *Sinkron otomatis* (≤ 60 detik): saat panel terbuka, tiap ±60 detik server menyalin perubahan spreadsheet (HWID, status, expire, dst.) ke Supabase. Tidak perlu pengaturan apa pun.
+   Tombol **Sinkron spreadsheet** di halaman User = jalankan sekarang.
+
+**Masih terasa lambat?** Buka DevTools → Network, klik satu request `/api/...`, lihat *Waiting for server response*:
+> 800 ms hampir pasti beda region (langkah 2); 200–500 ms normal untuk Apps Script; Supabase *Free* yang lama tidak dipakai bisa lambat di query pertama.

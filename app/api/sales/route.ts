@@ -21,7 +21,8 @@ export const GET = handle(async () => {
  * `request_id` (UUID dari browser) membuat klik ganda / retry tidak menghasilkan penjualan dobel.
  */
 export const POST = handle(async (req: NextRequest, _c, me) => {
-  await enforce(`approve:${me.id}`, 30, 60);
+  const limited = enforce(`approve:${me.id}`, 30, 60); // berjalan bersamaan dengan pemeriksaan lain
+  limited.catch(() => undefined); // cegah unhandled rejection bila validasi gagal lebih dulu
   const b = await readJson(req);
   if (!b) return fail("Body tidak valid");
 
@@ -33,13 +34,12 @@ export const POST = handle(async (req: NextRequest, _c, me) => {
   if (!username) return fail("Nama user wajib diisi");
   if (jumlah === null || jumlah < 1 || jumlah > 50) return fail("Jumlah PC harus 1–50");
 
-  const settings = await getSettings();
+  // Semua bacaan awal berjalan BERSAMAAN (bukan berurutan).
+  const [, settings, prior, tool] = await Promise.all([limited, getSettings(), getSaleByRequest(requestId), getToolFull(String(b.tool_id ?? ""))]);
 
   // Permintaan yang sama sudah pernah sukses → kembalikan hasil lama.
-  const prior = await getSaleByRequest(requestId);
   if (prior) return ok({ sale: prior, durasi: settings.durasi });
 
-  const tool = await getToolFull(String(b.tool_id ?? ""));
   if (!tool) return fail("Tool tidak ditemukan");
   if (!tool.script_url) return fail(`Tool "${tool.nama}" belum dihubungkan ke spreadsheet (Setting → Koneksi)`);
   assertConnected(tool);
@@ -54,26 +54,49 @@ export const POST = handle(async (req: NextRequest, _c, me) => {
 
   const mulai = todayWib();
   const expire = addDays(mulai, settings.durasi);
+  const row = { username, mulai, expire, hwid: "-", status: "AKTIF", tipe };
 
   // 1) SPREADSHEET — satu kode per PC (kode terkunci ke satu HWID).
-  const created: string[] = [];
+  //    Semua kode ditulis dalam SATU panggilan (add_rows); script lama yang belum punya add_rows dilayani satu-satu.
+  let created: string[] = [];
   const rollback = async () => {
-    for (const kode of created) await licenseCall(tool, { action: "delete_row", kode }).catch(() => {});
+    if (!created.length) return;
+    try {
+      await licenseCall(tool, { action: "delete_rows", kodes: created.join(",") });
+    } catch {
+      for (const kode of created) await licenseCall(tool, { action: "delete_row", kode }).catch(() => {});
+    }
   };
   try {
-    for (let i = 0; i < jumlah; i++) {
-      let added = false;
-      for (let attempt = 0; attempt < 5 && !added; attempt++) {
-        const kode = generateCode(settings.prefix);
-        try {
-          await licenseCall(tool, { action: "add_row", kode, username, mulai, expire, hwid: "-", status: "AKTIF", tipe });
-          created.push(kode);
-          added = true;
-        } catch (e) {
-          if (!(e instanceof GasError) || !/sudah ada/i.test(e.message)) throw e;
-        }
+    let batchOk = false;
+    for (let attempt = 0; attempt < 5 && !batchOk; attempt++) {
+      const kodes = Array.from({ length: jumlah }, () => generateCode(settings.prefix));
+      if (new Set(kodes).size !== kodes.length) continue;
+      try {
+        await licenseCall(tool, { action: "add_rows", kodes: kodes.join(","), ...row });
+        created = kodes;
+        batchOk = true;
+      } catch (e) {
+        if (!(e instanceof GasError)) throw e;
+        if (/tidak dikenal/i.test(e.message)) break; // script lama → jalur satu-satu
+        if (!/sudah ada/i.test(e.message)) throw e;
       }
-      if (!added) throw new Error("Gagal membuat kode unik, coba lagi");
+    }
+    if (!batchOk) {
+      for (let i = 0; i < jumlah; i++) {
+        let added = false;
+        for (let attempt = 0; attempt < 5 && !added; attempt++) {
+          const kode = generateCode(settings.prefix);
+          try {
+            await licenseCall(tool, { action: "add_row", kode, ...row });
+            created.push(kode);
+            added = true;
+          } catch (e) {
+            if (!(e instanceof GasError) || !/sudah ada/i.test(e.message)) throw e;
+          }
+        }
+        if (!added) throw new Error("Gagal membuat kode unik, coba lagi");
+      }
     }
   } catch (e) {
     await rollback();

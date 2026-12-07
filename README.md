@@ -5,7 +5,7 @@ Next.js (Vercel) + Supabase (database, auth, realtime) + Apps Script (hanya kode
 **Mulai dari [docs/PANDUAN.md](docs/PANDUAN.md)** — setup Supabase, spreadsheet, Vercel, keamanan, checklist uji.
 
 ## Struktur
-- `supabase/migrations/001_schema.sql` — skema + RLS + realtime. `supabase/tests/` — uji keamanan SQL (Postgres lokal).
+- `supabase/migrations/001_schema.sql` (skema + RLS + realtime), `002_perf.sql` (indeks). `supabase/tests/` — uji keamanan SQL (Postgres lokal).
 - `proxy.ts` — gerbang semua URL (deny-by-default, CSRF, sesi).
 - `app/api/*`, `lib/*` — API server (service_role hanya di sini).
 - `app/app/[[...path]]/route.ts` — menyajikan UI panel privat (`private-ui/`) hanya untuk admin.

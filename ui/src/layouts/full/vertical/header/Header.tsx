@@ -3,6 +3,7 @@ import { IconMenu2, IconMoon, IconSun } from '@tabler/icons-react';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import FullLogo from '../../shared/logo/FullLogo';
 import Profile from './Profile';
+import { LiveDot } from 'src/components/shared/LiveDot';
 import SidebarLayout from '../sidebar/Sidebar';
 import { useTheme } from 'src/components/provider/theme-provider';
 import { Sheet, SheetContent, SheetTitle } from 'src/components/ui/sheet';
@@ -45,6 +46,7 @@ const Header = () => {
           </div>
 
           <div className="flex items-center gap-1">
+            <LiveDot />
             <button
               type="button"
               onClick={() => setTheme(dark ? 'light' : 'dark')}
