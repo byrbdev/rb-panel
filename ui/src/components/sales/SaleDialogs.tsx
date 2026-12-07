@@ -31,7 +31,6 @@ const blank: FormState = { username: '', tool_id: '', jumlah_pc: '1', tipe: 'REG
 export function AddSaleDialog({ open, onOpenChange, tools, onApproved }: { open: boolean; onOpenChange: (o: boolean) => void; tools: Tool[]; onApproved: (r: SaleResult) => void }) {
   const { toast } = useFeedback();
   const [f, setF] = useState<FormState>(blank);
-  const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   // Satu ID per penjualan: klik ganda / retry setelah timeout tidak membuat penjualan & kode dobel.
@@ -41,7 +40,6 @@ export function AddSaleDialog({ open, onOpenChange, tools, onApproved }: { open:
     if (open) {
       requestId.current = newRequestId();
       setF(blank);
-      setTouched(false);
       setError('');
     }
   }, [open]);
@@ -50,10 +48,10 @@ export function AddSaleDialog({ open, onOpenChange, tools, onApproved }: { open:
   const pc = Number(f.jumlah_pc);
   const suggested = f.tipe === 'FREE' || !tool ? 0 : tool.harga * (Number.isFinite(pc) ? pc : 0);
 
-  // Total otomatis mengikuti tool/jumlah PC/tipe, kecuali admin sudah mengubahnya sendiri.
+  // Total selalu otomatis dari harga tool × jumlah PC (read-only, tidak bisa diubah manual).
   useEffect(() => {
-    if (!touched) setF((s) => ({ ...s, total: String(suggested) }));
-  }, [suggested, touched]);
+    setF((s) => ({ ...s, total: String(suggested) }));
+  }, [suggested]);
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((s) => ({ ...s, [k]: v }));
 
@@ -157,21 +155,9 @@ export function AddSaleDialog({ open, onOpenChange, tools, onApproved }: { open:
                 </Label>
                 <div className="flex">
                   <span className="inline-flex items-center rounded-s-lg border border-e-0 border-ld bg-muted px-3 text-sm text-muted-foreground">Rp</span>
-                  <Input
-                    id="sale-total"
-                    type="number"
-                    min={0}
-                    step={1000}
-                    inputMode="numeric"
-                    className="rounded-s-none"
-                    value={f.total}
-                    onChange={(e) => {
-                      setTouched(true);
-                      set('total', e.target.value);
-                    }}
-                  />
+                  <Input id="sale-total" readOnly tabIndex={-1} aria-readonly="true" className="cursor-not-allowed rounded-s-none bg-muted" value={rupiah(Number(f.total) || 0).replace(/^Rp\s?/, '')} />
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">Otomatis dari harga × jumlah PC. Bisa diubah bila ada diskon.</p>
+                <p className="mt-1 text-xs text-muted-foreground">Otomatis dari harga × jumlah PC.</p>
               </div>
             ) : (
               <div className="sm:col-span-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">Tipe Free tidak ada pembayaran dan tidak masuk hitungan laporan penghasilan.</div>

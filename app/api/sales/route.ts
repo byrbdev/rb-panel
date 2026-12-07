@@ -44,17 +44,13 @@ export const POST = handle(async (req: NextRequest, _c, me) => {
   if (!tool.script_url) return fail(`Tool "${tool.nama}" belum dihubungkan ke spreadsheet (Setting → Koneksi)`);
   assertConnected(tool);
 
-  let total = 0;
-  if (tipe === "REGULAR") {
-    const hasOverride = b.total !== undefined && b.total !== "";
-    const override = hasOverride ? toInt(b.total) : null;
-    if (hasOverride && (override === null || override < 0 || override > 10_000_000_000)) return fail("Total pembayaran tidak valid");
-    total = override ?? tool.harga * jumlah;
-  }
+  // Total selalu dihitung server dari harga tool × jumlah PC (input total dari klien diabaikan).
+  const total = tipe === "REGULAR" ? tool.harga * jumlah : 0;
 
   const mulai = todayWib();
   const expire = addDays(mulai, settings.durasi);
-  const row = { username, mulai, expire, hwid: "-", status: "AKTIF", tipe };
+  // Di spreadsheet kode akses SELALU REGULAR (Free = kode biasa, hanya gratis). Penanda FREE hanya ada di tabel sales (laporan).
+  const row = { username, mulai, expire, hwid: "-", status: "AKTIF", tipe: "REGULAR" };
 
   // 1) SPREADSHEET — satu kode per PC (kode terkunci ke satu HWID).
   //    Semua kode ditulis dalam SATU panggilan (add_rows); script lama yang belum punya add_rows dilayani satu-satu.
