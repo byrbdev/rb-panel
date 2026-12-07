@@ -22,30 +22,30 @@ const Header = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-[2] border-b border-border bg-white dark:bg-dark">
-        <nav className="flex h-[52px] !max-w-full items-center justify-between rounded-none bg-transparent px-6 py-0">
+      <header className="sticky top-0 z-[2] border-b border-border bg-white pt-[env(safe-area-inset-top)] dark:bg-dark">
+        <nav className="flex h-14 !max-w-full items-center justify-between gap-2 rounded-none bg-transparent px-3 py-0 sm:px-6">
           <button
             type="button"
             onClick={() => setIsOpen(true)}
             aria-label="Buka menu"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-foreground hover:bg-lightprimary hover:text-primary xl:hidden"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-lightprimary hover:text-primary xl:hidden"
           >
             <IconMenu2 size={20} />
           </button>
 
           <div className="hidden xl:block" />
 
-          <div className="block xl:hidden">
+          <div className="block min-w-0 flex-1 xl:hidden [&_img]:max-h-8 [&_img]:w-auto">
             <FullLogo />
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             <LiveDot />
             <button
               type="button"
               onClick={() => setTheme(dark ? 'light' : 'dark')}
               aria-label={dark ? 'Mode terang' : 'Mode gelap'}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-foreground hover:bg-lightprimary hover:text-primary dark:text-muted-foreground"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-foreground hover:bg-lightprimary hover:text-primary dark:text-muted-foreground"
             >
               {dark ? <IconSun size={20} /> : <IconMoon size={20} />}
             </button>
@@ -55,7 +55,7 @@ const Header = () => {
       </header>
 
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
-        <SheetContent side="left" className="w-64 p-0">
+        <SheetContent side="left" className="w-[270px] max-w-[85vw] p-0 sm:max-w-[270px]">
           <VisuallyHidden>
             <SheetTitle>Menu</SheetTitle>
           </VisuallyHidden>

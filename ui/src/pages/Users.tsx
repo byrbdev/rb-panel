@@ -147,7 +147,7 @@ export default function Users() {
 
   const filt = (value: string, set: (v: string) => void, label: string, width: string, opts: [string, string][]) => (
     <Select value={value} onValueChange={set}>
-      <SelectTrigger className={`h-9 ${width}`} aria-label={label}>
+      <SelectTrigger className={`h-10 w-full sm:h-9 ${width}`} aria-label={label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -173,7 +173,7 @@ export default function Users() {
               </Link>
             </Button>
             <Button variant="outline" onClick={sync} disabled={syncing}>
-              <IconFileSpreadsheet className={syncing ? 'animate-pulse' : ''} /> Sinkron spreadsheet
+              <IconFileSpreadsheet className={syncing ? 'animate-pulse' : ''} /> Sinkron<span className="hidden sm:inline">spreadsheet</span>
             </Button>
             <Button variant="outline" size="icon" onClick={q.reload} disabled={q.loading} aria-label="Muat ulang">
               <IconRefresh className={q.loading ? 'animate-spin' : ''} />
@@ -185,30 +185,30 @@ export default function Users() {
       {q.data?.errors.length ? <Notice tone="error">Gagal memuat: {q.data.errors.map((e) => `${e.nama} (${e.message})`).join(', ')}</Notice> : null}
 
       <CardBox className="p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-6">
+        <div className="flex flex-col gap-3 px-4 pt-4 sm:px-6 sm:pt-6 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
           <h5 className="card-title">
             Data User <span className="font-normal text-muted-foreground">({filtered.length})</span>
           </h5>
-          <div className="flex flex-wrap gap-2">
-            <div className="relative">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap">
+            <div className="relative col-span-2 sm:col-span-3 lg:col-span-1">
               <IconSearch size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input placeholder="Cari nama / kode / HWID..." aria-label="Cari user" className="h-9 ps-9 sm:w-[230px]" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <Input placeholder="Cari nama / kode / HWID..." aria-label="Cari user" className="h-10 w-full ps-9 sm:h-9 lg:w-[230px]" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
-            {filt(toolF, setToolF, 'Filter tool', 'w-[150px]', [[ALL, 'Semua Tools'], ...tools.map((t): [string, string] => [t.id, t.nama])])}
-            {filt(statusF, setStatusF, 'Filter status', 'w-[140px]', [[ALL, 'Semua Status'], ['aktif', 'Aktif'], ['expired', 'Expired'], ['soon', '≤ 7 hari'], ['nonaktif', 'Nonaktif']])}
-            {filt(tipeF, setTipeF, 'Filter tipe', 'w-[120px]', [[ALL, 'Semua Tipe'], ['regular', 'Regular'], ['free', 'Free']])}
+            {filt(toolF, setToolF, 'Filter tool', 'col-span-2 sm:col-span-1 lg:w-[150px]', [[ALL, 'Semua Tools'], ...tools.map((t): [string, string] => [t.id, t.nama])])}
+            {filt(statusF, setStatusF, 'Filter status', 'lg:w-[140px]', [[ALL, 'Semua Status'], ['aktif', 'Aktif'], ['expired', 'Expired'], ['soon', '≤ 7 hari'], ['nonaktif', 'Nonaktif']])}
+            {filt(tipeF, setTipeF, 'Filter tipe', 'lg:w-[120px]', [[ALL, 'Semua Tipe'], ['regular', 'Regular'], ['free', 'Free']])}
           </div>
         </div>
 
         <div className="mt-4">
-          <Table>
+          <Table className="rtable">
             <TableHeader>
               <TableRow>
                 <TableHead className="ps-6">Nama</TableHead>
                 <TableHead>Kode Akses</TableHead>
-                <TableHead>Tanggal</TableHead>
+                <TableHead className="col-xl">Tanggal</TableHead>
                 <TableHead>Expire</TableHead>
-                <TableHead>HWID</TableHead>
+                <TableHead className="col-lg">HWID</TableHead>
                 <TableHead>Tipe</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="pe-6 text-end">Aksi</TableHead>
@@ -224,29 +224,31 @@ export default function Users() {
                   const d = daysLeft(u.expire);
                   return (
                     <TableRow key={u.tool_id + u.kode}>
-                      <TableCell className="ps-6">
+                      <TableCell className="ps-6" data-role="title">
                         <div className="font-medium text-foreground">{u.username}</div>
                         <div className="text-xs text-muted-foreground">{u.tool_nama}</div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Kode Akses">
                         <code className="text-sm">{u.kode}</code>
-                        <button type="button" className="ms-1.5 align-middle text-muted-foreground hover:text-primary" onClick={() => copy(u.kode)} aria-label={`Salin ${u.kode}`}>
+                        <button type="button" className="ms-1.5 align-middle text-muted-foreground hover:text-primary max-md:p-2" onClick={() => copy(u.kode)} aria-label={`Salin ${u.kode}`}>
                           <IconClipboard size={14} />
                         </button>
                       </TableCell>
-                      <TableCell>{fmtDate(u.mulai)}</TableCell>
-                      <TableCell>
+                      <TableCell className="col-xl" data-label="Tanggal">{fmtDate(u.mulai)}</TableCell>
+                      <TableCell data-label="Expire">
+                        <div className="max-md:text-right">
                         <div>{fmtDate(u.expire)}</div>
                         <div className={`text-xs ${d < 0 ? 'text-error' : d <= 7 ? 'text-warning' : 'text-muted-foreground'}`}>{daysLeftLabel(u.expire)}</div>
+                        </div>
                       </TableCell>
-                      <TableCell>{u.hwid === '-' ? <span className="text-muted-foreground">—</span> : <span className="font-mono text-xs" title={u.hwid}>{shortHwid(u.hwid)}</span>}</TableCell>
-                      <TableCell>
+                      <TableCell className="col-lg" data-label="HWID">{u.hwid === '-' ? <span className="text-muted-foreground">—</span> : <span className="font-mono text-xs" title={u.hwid}>{shortHwid(u.hwid)}</span>}</TableCell>
+                      <TableCell data-label="Tipe">
                         <TipeBadge tipe={u.tipe} />
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Status">
                         <StatusBadge user={u} />
                       </TableCell>
-                      <TableCell className="pe-6 text-end">
+                      <TableCell className="pe-6 text-end" data-role="actions">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" aria-label={`Aksi ${u.kode}`}>

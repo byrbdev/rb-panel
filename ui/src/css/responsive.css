@@ -1,0 +1,107 @@
+/* ==========================================================================
+   Responsif mobile & tablet
+   - Tabel < md (768px) tampil sebagai daftar kartu (markup tabel tetap sama).
+   - Cell memakai data-label; cell judul = data-role="title"; menu aksi = data-role="actions".
+   ========================================================================== */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Cegah iOS Safari zoom otomatis saat fokus ke input (font < 16px). */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea,
+  [data-slot='select-trigger'] {
+    font-size: 16px !important;
+  }
+}
+
+/* Area aman (notch / home indicator) */
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 767px) {
+  .rtable {
+    display: block;
+    width: 100%;
+  }
+  .rtable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .rtable tbody {
+    display: block;
+  }
+  .rtable tr {
+    position: relative;
+    display: block;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .rtable tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .rtable td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.3rem 0 !important;
+    white-space: normal !important;
+    text-align: right !important;
+    min-width: 0;
+  }
+  .rtable td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    color: var(--color-muted-foreground);
+    text-align: left;
+  }
+  /* Cell judul (nama + info) di baris pertama kartu */
+  .rtable td[data-role='title'] {
+    display: block;
+    text-align: left !important;
+    padding: 0 3rem 0.4rem 0 !important;
+  }
+  /* Menu aksi di pojok kanan atas kartu */
+  .rtable td[data-role='actions'] {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    display: block;
+    padding: 0 !important;
+  }
+  .rtable .m-hide,
+  .rtable td.sk:nth-child(n + 4) {
+    display: none !important;
+  }
+  /* Baris kosong / skeleton */
+  .rtable td:not([data-label]):not([data-role]) {
+    display: block;
+    text-align: center !important;
+  }
+  .rtable td > div {
+    min-width: 0;
+  }
+}
+
+/* Tablet: sembunyikan kolom sekunder agar tabel muat tanpa scroll mendatar */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .col-xl {
+    display: none;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .col-lg {
+    display: none;
+  }
+}

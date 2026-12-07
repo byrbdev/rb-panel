@@ -103,11 +103,11 @@ export default function Tools() {
       <ErrorAlert message={q.error} />
 
       <CardBox className="p-0">
-        <div className="px-6 pt-6">
+        <div className="px-4 pt-4 sm:px-6 sm:pt-6">
           <h5 className="card-title">Data Tools</h5>
         </div>
         <div className="mt-4">
-          <Table>
+          <Table className="rtable">
             <TableHeader>
               <TableRow>
                 <TableHead className="ps-6 w-14">No</TableHead>
@@ -125,13 +125,13 @@ export default function Tools() {
               ) : (
                 tools.map((t, i) => (
                   <TableRow key={t.id}>
-                    <TableCell className="ps-6 text-muted-foreground">{i + 1}</TableCell>
-                    <TableCell className="font-medium text-foreground">{t.nama}</TableCell>
-                    <TableCell>{rupiah(t.harga)}</TableCell>
-                    <TableCell>
+                    <TableCell className="ps-6 text-muted-foreground m-hide">{i + 1}</TableCell>
+                    <TableCell className="font-medium text-foreground" data-role="title">{t.nama}</TableCell>
+                    <TableCell data-label="Harga">{rupiah(t.harga)}</TableCell>
+                    <TableCell data-label="Spreadsheet">
                       <Badge variant={t.connected ? 'lightSuccess' : 'gray'}>{t.connected ? 'Terhubung' : 'Belum terhubung'}</Badge>
                     </TableCell>
-                    <TableCell className="pe-6 text-end">
+                    <TableCell className="pe-6 text-end" data-role="actions">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" aria-label={`Aksi ${t.nama}`}>

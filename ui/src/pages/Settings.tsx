@@ -163,16 +163,16 @@ export default function Settings() {
       <PageHeader title="Setting" subtitle="Koneksi spreadsheet dan aturan kode akses" />
       <ErrorAlert message={q.error} />
 
-      <div className="grid grid-cols-12 gap-6">
+      <div className="grid grid-cols-12 gap-4 sm:gap-6">
         <div className="col-span-12 space-y-6 xl:col-span-8">
           <CardBox className="p-0">
-            <div className="flex items-center justify-between px-6 pt-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-6 sm:pt-6">
               <h5 className="card-title">Koneksi Spreadsheet Tools</h5>
               {q.data && <Badge variant={q.data.master.configured ? 'lightSuccess' : 'lightError'}>{q.data.master.configured ? 'Database terhubung' : 'Database belum diset'}</Badge>}
             </div>
-            <p className="px-6 pt-2 text-sm text-muted-foreground">Setiap tool punya spreadsheet sendiri. Kode akses dibuat otomatis dan disimpan ke spreadsheet tool yang dipilih saat penjualan disetujui.</p>
+            <p className="px-4 pt-2 text-sm text-muted-foreground sm:px-6">Setiap tool punya spreadsheet sendiri. Kode akses dibuat otomatis dan disimpan ke spreadsheet tool yang dipilih saat penjualan disetujui.</p>
             <div className="mt-4">
-              <Table>
+              <Table className="rtable">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="ps-6">Tool</TableHead>
@@ -189,16 +189,18 @@ export default function Settings() {
                   ) : (
                     tools.map((t) => (
                       <TableRow key={t.id}>
-                        <TableCell className="ps-6">
+                        <TableCell className="ps-6" data-role="title">
                           <div className="font-medium text-foreground">{t.nama}</div>
                           {t.connected && <div className="font-mono text-xs text-muted-foreground">Script {t.script_hint}</div>}
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Status">
+                          <div className="min-w-0">
                           {status(t)}
                           {tests[t.id]?.detail && <div className="mt-1 max-w-[260px] truncate text-xs text-muted-foreground" title={tests[t.id].detail}>{tests[t.id].detail}</div>}
+                          </div>
                         </TableCell>
-                        <TableCell>{t.sheet_name}</TableCell>
-                        <TableCell className="pe-6 text-end">
+                        <TableCell data-label="Tab">{t.sheet_name}</TableCell>
+                        <TableCell className="pe-6 text-end" data-role="actions">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="icon" aria-label={`Aksi ${t.nama}`}>
@@ -228,7 +230,7 @@ export default function Settings() {
           </CardBox>
 
           <CardBox>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h5 className="card-title">Google Apps Script</h5>
               <Button variant="outline" size="sm" onClick={async () => ((await copyText(appsScript)) ? toast.success('Kode disalin') : toast.error('Gagal menyalin'))}>
                 <IconClipboard /> Salin kode
@@ -241,11 +243,11 @@ export default function Settings() {
               <li>Kembali ke sini → <em>Hubungkan</em> pada tool terkait, isi URL dan TOKEN yang sama.</li>
             </ol>
             <p className="mt-2 text-sm text-muted-foreground">Kode yang sama dipakai di spreadsheet setiap tool. Spreadsheet hanya dipakai untuk kode akses; semua data panel ada di Supabase.</p>
-            <pre className="mt-3 max-h-80 overflow-auto rounded-md border border-ld bg-muted p-4 text-xs"><code>{appsScript}</code></pre>
+            <pre className="mt-3 max-h-72 overflow-auto rounded-md border border-ld bg-muted p-3 text-xs sm:max-h-80 sm:p-4"><code>{appsScript}</code></pre>
           </CardBox>
         </div>
 
-        <div className="col-span-12 space-y-6 xl:col-span-4">
+        <div className="col-span-12 grid grid-cols-1 content-start gap-4 sm:gap-6 md:grid-cols-2 xl:col-span-4 xl:grid-cols-1">
           <CardBox>
             <h5 className="card-title mb-4">Kode Akses &amp; Langganan</h5>
             <form onSubmit={saveSettings} noValidate>
@@ -332,7 +334,7 @@ export default function Settings() {
                 <Button type="button" variant="outline" onClick={testForm} disabled={!!busy}>
                   {busy === 'test' && <IconLoader2 className="animate-spin" />} Tes koneksi
                 </Button>
-                <div className="flex gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:flex">
                   <Button type="button" variant="outline" onClick={() => setConn(null)}>
                     Batal
                   </Button>

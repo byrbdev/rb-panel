@@ -13,9 +13,9 @@ const FullLayout: FC = () => (
         <div className="xl:block hidden">
           <Sidebar />
         </div>
-        <div className="body-wrapper w-full bg-white dark:bg-dark">
+        <div className="body-wrapper w-full min-w-0 bg-white dark:bg-dark">
           <Header />
-          <div className="container mx-auto px-6 pt-8 pb-16">
+          <div className="container mx-auto px-4 pt-5 pb-[max(4rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-8 sm:pb-16">
             <main className="grow">
               <Outlet />
             </main>

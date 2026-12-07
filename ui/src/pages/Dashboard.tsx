@@ -56,12 +56,12 @@ export default function Dashboard() {
         </Notice>
       ) : null}
 
-      <div className="grid grid-cols-12 gap-6">
+      <div className="grid grid-cols-12 gap-4 sm:gap-6">
         <div className="col-span-12">
           <StatCards stats={stats} loading={!stats && !(usersQ.error || salesQ.error)} />
         </div>
 
-        <div className="col-span-12 lg:col-span-6">
+        <div className="col-span-12 xl:col-span-6">
           <ChartCard
             testId="chart-sales"
             title="Penjualan"
@@ -73,7 +73,7 @@ export default function Dashboard() {
             series={(r) => salesSeries(sales, r, today)}
           />
         </div>
-        <div className="col-span-12 lg:col-span-6">
+        <div className="col-span-12 xl:col-span-6">
           <ChartCard
             testId="chart-users"
             title="Users Baru"

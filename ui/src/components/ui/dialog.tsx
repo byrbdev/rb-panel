@@ -36,7 +36,7 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed left-1/2 top-1/2 z-50 grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 bg-white dark:bg-dark p-6 shadow-lg duration-200 rounded-lg',
+        'fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain bg-white dark:bg-dark p-4 shadow-lg duration-200 rounded-lg sm:p-6',
         'data-[state=open]:animate-in data-[state=closed]:animate-out',
         'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
         'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
@@ -46,7 +46,7 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-3 top-2  bg-transparent hover:bg-lightprimary dark:hover:bg-darkprimary hover:text-primary p-1 rounded-full hover:cursor-pointer">
+      <DialogPrimitive.Close className="absolute right-2 top-2 rounded-full bg-transparent p-2 hover:cursor-pointer hover:bg-lightprimary hover:text-primary dark:hover:bg-darkprimary sm:right-3 sm:p-1">
         <X className="h-5 w-5 " />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
@@ -57,14 +57,14 @@ DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn('flex flex-col space-y-1.5  font-semibold tracking-tight text-xl', className)}
+    className={cn('flex flex-col space-y-1.5 pe-8 font-semibold tracking-tight text-xl', className)}
     {...props}
   />
 );
 DialogHeader.displayName = 'DialogHeader';
 
 const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn('flex  sm:justify-end space-x-2 mt-3', className)} {...props} />
+  <div className={cn('mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end [&>button]:w-full sm:[&>button]:w-auto', className)} {...props} />
 );
 DialogFooter.displayName = 'DialogFooter';
 

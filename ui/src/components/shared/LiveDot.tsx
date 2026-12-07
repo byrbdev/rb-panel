@@ -8,9 +8,9 @@ const COLOR = { live: 'bg-success', connecting: 'bg-warning', offline: 'bg-error
 export function LiveDot() {
   const s = useSyncExternalStore(subscribeLive, getLive);
   return (
-    <span className="mr-2 hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex" title={LABEL[s]} role="status" aria-label={LABEL[s]}>
+    <span className="mr-1 flex items-center gap-1.5 px-1 text-xs text-muted-foreground sm:mr-2" title={LABEL[s]} role="status" aria-label={LABEL[s]}>
       <span className={`h-2 w-2 rounded-full ${COLOR[s]} ${s === 'live' ? '' : 'animate-pulse'}`} />
-      {s === 'live' ? 'Live' : s === 'connecting' ? 'Menyambung' : 'Offline'}
+      <span className="hidden sm:inline">{s === 'live' ? 'Live' : s === 'connecting' ? 'Menyambung' : 'Offline'}</span>
     </span>
   );
 }

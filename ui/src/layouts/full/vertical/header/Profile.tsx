@@ -18,14 +18,14 @@ const Profile = () => {
   };
 
   return (
-    <div className="relative ps-1 sm:ps-15 shrink-0">
+    <div className="relative ps-1 shrink-0 sm:ps-4">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button type="button" aria-label="Menu akun" className="flex cursor-pointer items-center gap-2 rounded-full hover:bg-lightprimary">
+          <button type="button" aria-label="Menu akun" className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full hover:bg-lightprimary">
             <img src={profileimg} alt="" height="32" width="32" className="rounded-full" />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-screen sm:w-[220px] pb-4 pt-3 rounded-sm">
+        <DropdownMenuContent align="end" className="w-[min(240px,calc(100vw-1.5rem))] rounded-sm pb-4 pt-3">
           <div className="px-4 pb-2">
             <p className="text-xs text-muted-foreground">Masuk sebagai</p>
             <p className="font-medium text-foreground" data-testid="profile-username">

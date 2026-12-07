@@ -19,7 +19,7 @@ const SidebarLayout = ({ onClose }: { onClose?: () => void }) => {
       width={'270px'}
       showTrigger={false}
       mode={mode}
-      className="fixed left-0 top-0 border border-border dark:border-border bg-sidebar dark:bg-sidebar z-10 h-screen"
+      className="fixed left-0 top-0 border border-border dark:border-border bg-sidebar dark:bg-sidebar z-10 h-dvh"
     >
       <div className="px-6 flex items-center brand-logo overflow-hidden">
         <AMLogo component={Link} href="/" img="">
@@ -27,7 +27,7 @@ const SidebarLayout = ({ onClose }: { onClose?: () => void }) => {
         </AMLogo>
       </div>
 
-      <SimpleBar className="h-[calc(100vh-100px)]">
+      <SimpleBar className="h-[calc(100dvh-100px)]">
         <div className="px-6">
           {NAV.map((section) => (
             <div key={section.heading} className="mb-3">

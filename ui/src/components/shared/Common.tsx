@@ -10,12 +10,12 @@ import type { License } from 'src/lib/types';
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
+    <div className="mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <h1 className="text-xl font-semibold text-foreground sm:text-2xl">{title}</h1>
         {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 sm:shrink-0">{actions}</div>}
     </div>
   );
 }
@@ -53,8 +53,8 @@ export function SkeletonRows({ rows, cols }: { rows: number; cols: number }) {
       {Array.from({ length: rows }, (_, r) => (
         <TableRow key={r}>
           {Array.from({ length: cols }, (_, c) => (
-            <TableCell key={c}>
-              <Skeleton className="h-4 w-full max-w-[140px]" />
+            <TableCell key={c} className="sk">
+              <Skeleton className="h-4 w-full max-w-[140px] max-md:mx-auto" />
             </TableCell>
           ))}
         </TableRow>
@@ -76,18 +76,18 @@ export function StatusBadge({ user }: { user: License }) {
 export function Pagination({ page, totalPages, from, to, total, onPage }: { page: number; totalPages: number; from: number; to: number; total: number; onPage: (p: number) => void }) {
   if (total === 0) return null;
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-ld px-4 py-3 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-ld px-4 py-3 text-sm sm:px-6">
       <span className="text-muted-foreground">
         {from}–{to} dari {total}
       </span>
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Halaman sebelumnya">
+        <Button variant="outline" size="sm" className="h-10 w-10 p-0 sm:h-9 sm:w-auto sm:px-3" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Halaman sebelumnya">
           <IconChevronLeft size={16} />
         </Button>
         <span className="min-w-[64px] text-center text-muted-foreground">
           {page} / {totalPages}
         </span>
-        <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => onPage(page + 1)} aria-label="Halaman berikutnya">
+        <Button variant="outline" size="sm" className="h-10 w-10 p-0 sm:h-9 sm:w-auto sm:px-3" disabled={page >= totalPages} onClick={() => onPage(page + 1)} aria-label="Halaman berikutnya">
           <IconChevronRight size={16} />
         </Button>
       </div>

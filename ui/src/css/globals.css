@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
 @import './app.css';
+@import './responsive.css';
 
 @import '@fontsource-variable/dm-sans';
 @import './layouts/container.css' layer(utilities);

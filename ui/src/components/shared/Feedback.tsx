@@ -85,7 +85,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={api}>
       {children}
 
-      <div className="fixed bottom-4 right-4 z-[100] flex w-[min(92vw,380px)] flex-col gap-2" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[100] flex flex-col gap-2 sm:inset-x-auto sm:right-4 sm:w-[380px] [&>*]:pointer-events-auto" aria-live="polite">
         {toasts.map((t) => {
           const { icon: I, cls } = TOAST_STYLE[t.kind];
           return (

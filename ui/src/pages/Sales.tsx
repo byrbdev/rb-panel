@@ -85,15 +85,15 @@ export default function Sales() {
       <ErrorAlert message={q.error} />
 
       <CardBox className="p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-6">
+        <div className="flex flex-col gap-3 px-4 pt-4 sm:px-6 sm:pt-6 md:flex-row md:flex-wrap md:items-center md:justify-between">
           <h5 className="card-title">Riwayat Pembelian</h5>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:flex md:flex-wrap">
             <div className="relative">
               <IconSearch size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input placeholder="Cari nama / kode..." aria-label="Cari penjualan" className="h-9 ps-9 sm:w-[220px]" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <Input placeholder="Cari nama / kode..." aria-label="Cari penjualan" className="h-10 w-full ps-9 sm:h-9 md:w-[220px]" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
             <Select value={toolFilter} onValueChange={setToolFilter}>
-              <SelectTrigger className="h-9 w-[170px]" aria-label="Filter tool">
+              <SelectTrigger className="h-10 w-full sm:h-9 md:w-[170px]" aria-label="Filter tool">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -109,12 +109,12 @@ export default function Sales() {
         </div>
 
         <div className="mt-4">
-          <Table>
+          <Table className="rtable">
             <TableHeader>
               <TableRow>
                 <TableHead className="ps-6">Nama User</TableHead>
                 <TableHead>Kode Akses</TableHead>
-                <TableHead>Tanggal</TableHead>
+                <TableHead className="col-lg">Tanggal</TableHead>
                 <TableHead>Tanggal Expire</TableHead>
                 <TableHead>Harga</TableHead>
                 <TableHead className="pe-6 text-end">Aksi</TableHead>
@@ -128,24 +128,26 @@ export default function Sales() {
               ) : (
                 pg.paged.map((s) => (
                   <TableRow key={s.id}>
-                    <TableCell className="ps-6">
+                    <TableCell className="ps-6" data-role="title">
                       <div className="font-medium text-foreground">{s.username}</div>
                       <div className="text-xs text-muted-foreground">
                         {s.tool_nama} · {s.jumlah_pc} PC
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Kode Akses">
+                      <span>
                       <code className="text-sm">{s.kode[0] ?? '—'}</code>
                       {s.kode.length > 1 && (
                         <Badge variant="gray" className="ms-2">
                           +{s.kode.length - 1}
                         </Badge>
                       )}
+                      </span>
                     </TableCell>
-                    <TableCell>{fmtDate(s.tanggal)}</TableCell>
-                    <TableCell>{fmtDate(s.expire)}</TableCell>
-                    <TableCell>{s.tipe === 'FREE' ? <Badge variant="gray">Free</Badge> : <span className="font-medium text-foreground">{rupiah(s.total)}</span>}</TableCell>
-                    <TableCell className="pe-6 text-end">
+                    <TableCell className="col-lg" data-label="Tanggal">{fmtDate(s.tanggal)}</TableCell>
+                    <TableCell data-label="Expire">{fmtDate(s.expire)}</TableCell>
+                    <TableCell data-label="Harga">{s.tipe === 'FREE' ? <Badge variant="gray">Free</Badge> : <span className="font-medium text-foreground">{rupiah(s.total)}</span>}</TableCell>
+                    <TableCell className="pe-6 text-end" data-role="actions">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" aria-label={`Aksi ${s.username}`}>

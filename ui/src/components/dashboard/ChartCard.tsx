@@ -25,13 +25,13 @@ export function ChartCard({ title, subtitle, type, color, name, loading, series,
   const { labels, values } = series(range);
   return (
     <CardBox className="h-full" >
-      <div className="mb-4 flex items-center justify-between gap-3" data-testid={testId}>
-        <div>
+      <div className="mb-4 flex items-start justify-between gap-3" data-testid={testId}>
+        <div className="min-w-0">
           <h5 className="card-title">{title}</h5>
           <p className="text-sm font-normal text-muted-foreground">{subtitle}</p>
         </div>
         <Select value={range} onValueChange={(v) => setRange(v as Range)}>
-          <SelectTrigger className="w-[120px]" aria-label={`Rentang ${title}`}>
+          <SelectTrigger className="w-[112px] shrink-0 sm:w-[120px]" aria-label={`Rentang ${title}`}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -43,8 +43,8 @@ export function ChartCard({ title, subtitle, type, color, name, loading, series,
           </SelectContent>
         </Select>
       </div>
-      {loading ? <Skeleton className="h-[280px] w-full" /> : (
-        <Suspense fallback={<Skeleton className="h-[280px] w-full" />}>
+      {loading ? <Skeleton className="h-[220px] w-full sm:h-[280px]" /> : (
+        <Suspense fallback={<Skeleton className="h-[220px] w-full sm:h-[280px]" />}>
           <ChartBox type={type} color={color} name={name} labels={labels} values={values} formatY={formatY} formatTip={formatTip} />
         </Suspense>
       )}

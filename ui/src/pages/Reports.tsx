@@ -25,11 +25,11 @@ export default function Reports() {
 
   const stat = (label: string, value: string, sub: string, icon: React.ReactNode, tone: string) => (
     <CardBox>
-      <div className="flex items-start gap-4">
-        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${tone}`}>{icon}</span>
-        <div className="min-w-0 flex-1">
+      <div className="flex items-start gap-3 sm:gap-4 md:max-xl:flex-col md:max-xl:gap-3">
+        <span className={`flex h-11 w-11 shrink-0 sm:h-12 sm:w-12 items-center justify-center rounded-full ${tone}`}>{icon}</span>
+        <div className="min-w-0 flex-1 md:max-xl:w-full">
           <p className="text-sm text-muted-foreground">{label}</p>
-          {loading ? <Skeleton className="mt-2 h-8 w-32" /> : <h3 className="mt-1 truncate text-2xl font-semibold text-foreground">{value}</h3>}
+          {loading ? <Skeleton className="mt-2 h-8 w-32" /> : <h3 className="mt-1 truncate text-xl font-semibold text-foreground sm:text-2xl">{value}</h3>}
           <p className="mt-2 text-xs text-muted-foreground">{sub}</p>
         </div>
       </div>
@@ -43,7 +43,7 @@ export default function Reports() {
         subtitle={`Ringkasan penjualan ${isCurrent ? 'bulan ini' : monthLabel(month)}`}
         actions={
           <>
-            <Input type="month" aria-label="Pilih bulan" className="w-[180px]" value={month} max={thisMonth} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+            <Input type="month" aria-label="Pilih bulan" className="w-full sm:w-[180px]" value={month} max={thisMonth} onChange={(e) => e.target.value && setMonth(e.target.value)} />
             <Button variant="outline" size="icon" onClick={q.reload} disabled={q.loading} aria-label="Muat ulang">
               <IconRefresh className={q.loading ? 'animate-spin' : ''} />
             </Button>
@@ -52,29 +52,29 @@ export default function Reports() {
       />
       <ErrorAlert message={q.error} />
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-3">
         {stat(isCurrent ? 'Penghasilan Bulan ini' : 'Penghasilan', rupiah(r.income), r.freeCount ? `${r.freeCount} transaksi Free tidak dihitung` : 'Hanya tipe Regular', <IconCash size={24} />, 'bg-lightprimary text-primary')}
         {stat(isCurrent ? 'Total yang Beli Bulan ini' : 'Total yang Beli', number(r.buyers), `${number(r.orders)} transaksi`, <IconUserCheck size={24} />, 'bg-lightsuccess text-success')}
         {stat('Total Tools Terjual', number(r.licenses), 'Jumlah lisensi (PC)', <IconBox size={24} />, 'bg-lightinfo text-info')}
       </div>
 
-      <div className="mt-6 grid grid-cols-12 gap-6">
-        <div className="col-span-12 lg:col-span-7">
+      <div className="mt-4 grid grid-cols-12 gap-4 sm:mt-6 sm:gap-6">
+        <div className="col-span-12 xl:col-span-7">
           <CardBox className="h-full">
             <h5 className="card-title mb-4">Penghasilan 6 Bulan Terakhir</h5>
             {loading ? <Skeleton className="h-[280px] w-full" /> : <ChartBox type="bar" color="primary" name="Penghasilan" labels={months.map(monthShort)} values={months.map((m) => monthIncome(sales, m))} formatTip={rupiah} />}
           </CardBox>
         </div>
-        <div className="col-span-12 lg:col-span-5">
+        <div className="col-span-12 xl:col-span-5">
           <CardBox className="h-full p-0">
-            <h5 className="card-title px-6 pt-6">Per Tool</h5>
+            <h5 className="card-title px-4 pt-4 sm:px-6 sm:pt-6">Per Tool</h5>
             <div className="mt-4">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="ps-6">Tool</TableHead>
+                    <TableHead className="ps-4 sm:ps-6">Tool</TableHead>
                     <TableHead className="text-end">Terjual</TableHead>
-                    <TableHead className="pe-6 text-end">Penghasilan</TableHead>
+                    <TableHead className="pe-4 text-end sm:pe-6">Penghasilan</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -83,9 +83,9 @@ export default function Reports() {
                   ) : (
                     r.perTool.map((t) => (
                       <TableRow key={t.nama}>
-                        <TableCell className="ps-6 font-medium text-foreground">{t.nama}</TableCell>
+                        <TableCell className="ps-4 font-medium text-foreground sm:ps-6">{t.nama}</TableCell>
                         <TableCell className="text-end">{t.licenses}</TableCell>
-                        <TableCell className="pe-6 text-end">{rupiah(t.income)}</TableCell>
+                        <TableCell className="pe-4 text-end sm:pe-6">{rupiah(t.income)}</TableCell>
                       </TableRow>
                     ))
                   )}

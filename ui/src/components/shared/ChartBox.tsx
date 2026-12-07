@@ -48,6 +48,19 @@ export default function ChartBox({ type, labels, name, values, color, height = 2
     },
     yaxis: { min: 0, labels: { formatter: (v: number) => formatY(v) } },
     tooltip: { theme: dark ? 'dark' : 'light', y: { formatter: (v: number) => (formatTip ?? formatY)(v) } },
+    // Layar kecil: grafik lebih pendek, label sumbu lebih jarang, batang lebih lebar.
+    responsive: [
+      {
+        breakpoint: 640,
+        options: {
+          chart: { height: 220 },
+          plotOptions: { bar: { borderRadius: 4, columnWidth: labels.length > 12 ? '70%' : '50%' } },
+          xaxis: { tickAmount: Math.min(labels.length, 5), labels: { rotate: 0, hideOverlappingLabels: true, trim: false, style: { fontSize: '10px' }, formatter: (v: string) => (labels.length <= 12 ? String(v).replace(/\s\d{2}$/, '') : String(v)) } },
+          yaxis: { labels: { style: { fontSize: '11px' }, formatter: (v: number) => formatY(v) } },
+          markers: { size: type === 'area' ? 3 : 0 },
+        },
+      },
+    ],
   };
   return <Chart type={type} height={height} options={options} series={[{ name, data: values }]} />;
 }
