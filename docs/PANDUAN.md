@@ -92,7 +92,7 @@ Browser ──(cookie httpOnly)──► Next.js di Vercel ──► Supabase (s
 - Login lewat server; cookie `httpOnly`+`Secure`+`SameSite=Lax`, umur absolut 8 jam (ditandatangani HMAC), token disegarkan otomatis. Pesan gagal login seragam;
   rate limit per IP dan per akun di Postgres; akun Supabase yang bukan admin ditolak dan sesinya dicabut.
 - **Bundle panel tidak publik**: JS panel disajikan hanya ke admin login (`private-ui/`). Pengunjung luar hanya menerima halaman login ±1,6 KB tanpa framework.
-- Bundle **tidak berisi** URL/kunci apa pun. Kredensial Realtime diambil setelah login dan hanya di memori.
+- Bundle JavaScript **tidak berisi** URL/kunci apa pun. Kredensial baca (URL, anon key, token admin ±1 jam) hanya dikirim ke admin yang sudah login — disematkan di HTML halaman (blok JSON, bukan skrip) — dan hanya hidup di memori.
 - **RLS**: browser hanya boleh `SELECT`, hanya untuk admin; tak ada policy tulis. `tool_secrets` (URL Apps Script + token) tidak punya akses browser sama sekali.
   Semua penulisan lewat server (service_role). Teruji di `supabase/tests/01_security.sql` (36 cek).
 - Header: CSP ketat (`script-src 'self'`, tanpa inline/eval/CDN), HSTS, `X-Frame-Options: DENY`, COOP/CORP, Referrer `no-referrer`, tanpa `X-Powered-By`, tanpa sourcemap.
@@ -105,7 +105,7 @@ Browser ──(cookie httpOnly)──► Next.js di Vercel ──► Supabase (s
   dilihat/ditembak, dan dengan login pun hanya admin yang bisa baca (RLS) / menulis (server).
 - JavaScript yang sampai ke browser admin pada akhirnya bisa dibaca (hanya diminify). Karena itu **tidak ada rahasia dan tidak ada logika bisnis penentu keamanan di sisi browser**.
   Mencegah “reverse engineering” 100% mustahil; yang dilakukan adalah memastikan hasilnya tidak berguna bagi penyerang.
-- Realtime memakai WebSocket langsung browser → Supabase dengan token admin ±1 jam. Bila laptop admin terkena malware, token itu bisa dicuri — pakai MFA, perangkat bersih.
+- Pembacaan data dan Realtime berjalan langsung browser → Supabase dengan token admin ±1 jam (dibatasi RLS: hanya SELECT, hanya admin; semua penulisan tetap lewat server). Bila laptop admin terkena malware, token itu bisa dicuri — pakai MFA, perangkat bersih.
 - TOKEN Apps Script dikirim sebagai parameter URL (batasan Apps Script GET). Jangan bagikan URL log Google; ganti TOKEN berkala.
   `register_hwid` tetap terbuka (dibutuhkan aplikasi pelanggan); pakai `LOCK_HWID=1` agar tidak bisa menimpa HWID.
 - Pengujian di sini memakai Postgres lokal + mock Supabase. Realtime dan koneksi nyata ke Supabase/Apps Script/Vercel
@@ -158,3 +158,12 @@ Browser ──(cookie httpOnly)──► Next.js di Vercel ──► Supabase (s
 
 **Masih terasa lambat?** Buka DevTools → Network, klik satu request `/api/...`, lihat *Waiting for server response*:
 > 800 ms hampir pasti beda region (langkah 2); 200–500 ms normal untuk Apps Script; Supabase *Free* yang lama tidak dipakai bisa lambat di query pertama.
+
+### Optimasi lanjutan (pembacaan langsung)
+- **Data dibaca langsung browser → Supabase** (tanpa fungsi Vercel). Tidak ada cold start / verifikasi server untuk muat data; jarak Indonesia → Singapore biasanya 30–80 ms.
+  Bila jalur ini gagal, panel otomatis memakai endpoint `/api/*` lama. Penulisan data (Setuju, edit, hapus, dll.) tetap lewat server karena harus ke spreadsheet.
+- Jalankan lagi `supabase/migrations/002_perf.sql` (sudah diperbarui): kebijakan RLS kini dievaluasi sekali per query, bukan per baris. Aman diulang.
+- **Setting → Diagnostik kecepatan → Tes kecepatan**: menampilkan waktu browser→Supabase, browser→Vercel, Vercel→Supabase, dan region fungsi.
+  Contoh baca hasil: bila "Vercel → Supabase" > 150 ms, region Vercel ≠ region Supabase (ubah `regions` di `vercel.json`).
+- Tiap API admin menyertakan header `Server-Timing` (DevTools → Network → klik request → tab Timing): `auth` = verifikasi, `work` = kerja data.
+- Fungsi aksi tulis dihangatkan di belakang layar saat panel dibuka, jadi tombol pertama tidak kena cold start.

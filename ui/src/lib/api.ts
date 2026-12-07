@@ -1,4 +1,6 @@
 // Klien fetch ke API panel (/api/*). Sesi ada di cookie httpOnly.
+import { DIRECT } from 'src/lib/direct';
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -37,7 +39,18 @@ export async function api<T = Record<string, unknown>>(method: string, url: stri
   return data;
 }
 
-export const get = <T,>(url: string) => api<T>('GET', url);
+// Pembacaan data: langsung ke Supabase (cepat), jatuh ke endpoint server bila gagal / tidak tersedia.
+const directOn = () => import.meta.env.MODE !== 'test';
+export const get = async <T,>(url: string): Promise<T> => {
+  if (directOn() && url in DIRECT) {
+    try {
+      return (await DIRECT[url]()) as T;
+    } catch {
+      /* lanjut ke server */
+    }
+  }
+  return api<T>('GET', url);
+};
 export const post = <T,>(url: string, body: unknown = {}) => api<T>('POST', url, body);
 export const put = <T,>(url: string, body: unknown = {}) => api<T>('PUT', url, body);
 export const del = <T,>(url: string) => api<T>('DELETE', url);

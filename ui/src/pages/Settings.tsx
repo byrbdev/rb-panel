@@ -13,6 +13,7 @@ import { Input } from 'src/components/ui/input';
 import { Label } from 'src/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'src/components/ui/table';
 import { useAsync } from 'src/hooks/useAsync';
+import { SpeedTest } from 'src/components/shared/SpeedTest';
 import { get, post, put } from 'src/lib/api';
 import { copyText } from 'src/lib/format';
 import type { Tool } from 'src/lib/types';
@@ -279,12 +280,13 @@ export default function Settings() {
             <p className="text-xs text-muted-foreground">Masuk sebagai</p>
             <p className="mb-3 font-medium text-foreground">{username}</p>
             <p className="mb-4 text-xs text-muted-foreground">
-              Username dan password diatur lewat environment variable <code>ADMIN_USERNAME</code> dan <code>ADMIN_PASSWORD_HASH</code>.
+              Akun admin dikelola di Supabase (Authentication → Users, dan tabel <code>admins</code>).
             </p>
             <Button variant="outline" className="w-full" onClick={logout}>
               <IconLogout /> Keluar
             </Button>
           </CardBox>
+          <SpeedTest />
         </div>
       </div>
 

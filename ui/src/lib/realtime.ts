@@ -4,23 +4,15 @@
 // Perubahan diterapkan sebagai DELTA langsung ke cache (tanpa memuat ulang tabel). Bila Realtime putus, UI otomatis
 // menyambung ulang dengan jeda bertahap dan, selama belum tersambung, memuat ulang data tiap 20 detik — jadi tidak pernah "beku".
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
-import { get } from 'src/lib/api';
+import { getCreds, onCreds } from 'src/lib/creds';
 import { peek, refetchAll, setCache } from 'src/lib/cache';
 import { setLive } from 'src/lib/live';
 import { applyLicenseChange, applySaleChange, type Change } from 'src/lib/patch';
 import type { SalesResponse, UsersResponse } from 'src/lib/types';
 
-interface Creds {
-  url: string;
-  anonKey: string;
-  accessToken: string;
-  expiresAt: number;
-}
-
 let client: SupabaseClient | null = null;
 let channel: RealtimeChannel | null = null;
 let started = false;
-let renewTimer: ReturnType<typeof setTimeout> | undefined;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 let refetchTimer: ReturnType<typeof setTimeout> | undefined;
 let retries = 0;
@@ -30,20 +22,6 @@ const debouncedRefetchAll = () => {
   clearTimeout(refetchTimer);
   refetchTimer = setTimeout(refetchAll, 300);
 };
-
-function scheduleRenew(c: Creds) {
-  clearTimeout(renewTimer);
-  const ms = Math.max(30_000, c.expiresAt * 1000 - Date.now() - 5 * 60_000);
-  renewTimer = setTimeout(async () => {
-    try {
-      const next = await get<Creds>('/api/auth/realtime');
-      await client?.realtime.setAuth(next.accessToken);
-      scheduleRenew(next);
-    } catch {
-      scheduleRenew({ ...c, expiresAt: Math.floor(Date.now() / 1000) + 600 });
-    }
-  }, ms);
-}
 
 function handle(table: 'licenses' | 'sales' | 'tools' | 'settings', p: { eventType: string; new: unknown; old: unknown }) {
   const ch: Change = { type: p.eventType as Change['type'], new: (p.new ?? {}) as Change['new'], old: (p.old ?? {}) as Change['old'] };
@@ -72,7 +50,7 @@ async function connect() {
   drop();
   setLive('connecting');
   try {
-    const c = await get<Creds>('/api/auth/realtime');
+    const c = await getCreds();
     if (!client) {
       client = createClient(c.url, c.anonKey, {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -80,7 +58,6 @@ async function connect() {
       });
     }
     await client.realtime.setAuth(c.accessToken);
-    scheduleRenew(c);
 
     const tables = ['licenses', 'sales', 'tools', 'settings'] as const;
     let ch = client.channel('rb-live');
@@ -108,6 +85,7 @@ async function connect() {
 export function startRealtime() {
   if (started) return;
   started = true;
+  onCreds((c) => void client?.realtime.setAuth(c.accessToken)); // token diperbarui → Realtime ikut
   void connect();
 
   // Cadangan: selama Realtime belum tersambung, segarkan data tiap 20 detik (hanya saat tab terlihat).

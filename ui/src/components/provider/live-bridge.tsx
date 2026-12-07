@@ -25,6 +25,8 @@ export function LiveBridge() {
     const idle = (fn: () => void) => (w.requestIdleCallback ? w.requestIdleCallback(fn, { timeout: 3000 }) : window.setTimeout(fn, 1200));
     idle(() => {
       prefetchPages();
+      // Hangatkan fungsi server untuk aksi tulis (cold start dibayar di belakang layar, bukan saat user menekan tombol).
+      for (const u of ['/api/sales', '/api/users/action', '/api/sync']) void fetch(u, { method: 'OPTIONS', credentials: 'same-origin' }).catch(() => undefined);
       void import('src/lib/realtime').then((m) => m.startRealtime());
     });
 

@@ -14,9 +14,14 @@ export const fail = (message: string, status = 400) =>
  */
 export function handle<C = unknown>(fn: (req: NextRequest, ctx: C, me: Me) => Promise<NextResponse>) {
   return async (req: NextRequest, ctx: C): Promise<NextResponse> => {
+    const t0 = Date.now();
     try {
       const me = await requireAdmin(req.method !== "GET" && req.method !== "HEAD");
-      return await fn(req, ctx, me);
+      const tAuth = Date.now() - t0;
+      const res = await fn(req, ctx, me);
+      // Terlihat di DevTools → Network → Timing: berapa ms untuk auth vs pekerjaan data.
+      res.headers.set("Server-Timing", `auth;dur=${tAuth}, work;dur=${Date.now() - t0 - tAuth}`);
+      return res;
     } catch (err) {
       return toResponse(err);
     }

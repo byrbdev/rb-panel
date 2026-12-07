@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
+import { sessionClient } from "@/lib/supabase";
+import { env } from "@/lib/env";
 
 // Menyajikan UI panel dari folder PRIVAT `private-ui/` (bukan /public). Karena itu seluruh JavaScript panel
 // hanya bisa diunduh oleh admin yang sedang login — pengunjung luar hanya mendapat halaman login kecil.
@@ -55,12 +57,28 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ path?: str
   if (ext) return notFound(); // /app/apa-saja.ext selain aset → 404
 
   // Rute SPA (/app, /app/sales, ...) → index.html. Di sini cek admin sungguhan (bukan sekadar sesi valid).
+  let me;
   try {
-    await requireAdmin(false);
+    me = await requireAdmin(false);
   } catch {
     return NextResponse.redirect(new URL("/signin", _req.url));
   }
   const html = await read("index.html");
   if (!html) return new NextResponse("UI belum di-build (jalankan npm run build)", { status: 500 });
-  return new NextResponse(new Uint8Array(html), { headers: { "Content-Type": TYPES[".html"], "Cache-Control": "no-store" } });
+
+  // Kredensial BACA untuk browser (token sesi admin ±1 jam + URL + anon key) disematkan sebagai blok JSON (type="application/json" —
+  // data, bukan skrip, jadi tidak melanggar CSP). Browser lalu membaca tabel langsung dari Supabase (dilindungi RLS: hanya SELECT, hanya admin)
+  // tanpa lewat fungsi server → tanpa cold start. Penulisan data tetap lewat server. Halaman ini no-store.
+  let boot = "";
+  try {
+    const { data } = await (await sessionClient()).auth.getSession();
+    if (data.session) {
+      const json = JSON.stringify({ url: env.supabaseUrl, anonKey: env.anonKey, accessToken: data.session.access_token, expiresAt: data.session.expires_at ?? 0, email: me.email });
+      boot = `<script id="rb-boot" type="application/json">${json.replace(/</g, "\u003c")}</script>`;
+    }
+  } catch {
+    /* tanpa blok boot: UI mengambil kredensial lewat /api/auth/realtime */
+  }
+  const page = boot ? html.toString("utf8").replace("</head>", `${boot}</head>`) : html;
+  return new NextResponse(typeof page === "string" ? page : new Uint8Array(page), { headers: { "Content-Type": TYPES[".html"], "Cache-Control": "no-store" } });
 }
