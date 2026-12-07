@@ -5,10 +5,10 @@ import { hardenCookie } from "@/lib/cookies";
 import { T0_COOKIE, t0Valid } from "@/lib/t0";
 
 // Penjaga SEMUA URL (deny-by-default). Tidak ada halaman/aset/API yang terbuka kecuali daftar putih di bawah:
-//   /signin (+aset login yang kecil), /api/auth/login, /api/hooks/hwid (bertanda tangan), /favicon.svg, /robots.txt
+//   /signin (+aset login yang kecil), /api/auth/login, /api/hooks/hwid (bertanda tangan), /favicon.svg, /apple-touch-icon.png, /robots.txt
 // Selain itu wajib sesi login valid. Penanya tanpa sesi mendapat jawaban yang SAMA untuk path yang ada maupun
 // tidak ada, jadi URL tidak bisa ditebak/di-scan dari luar.
-const PUBLIC_EXACT = new Set(["/signin", "/favicon.svg", "/robots.txt", "/api/auth/login", "/api/hooks/hwid"]);
+const PUBLIC_EXACT = new Set(["/signin", "/favicon.svg", "/apple-touch-icon.png", "/robots.txt", "/api/auth/login", "/api/hooks/hwid"]);
 const PUBLIC_PREFIX = ["/signin/"];
 
 function sameOrigin(req: NextRequest): boolean {
