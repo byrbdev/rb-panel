@@ -6,6 +6,9 @@ import { resolve } from 'node:path';
 export default defineConfig({
   root: __dirname,
   base: '/app/',
+  // Ikon (favicon.svg, favicon.ico, apple-touch-icon.png) dilayani Next dari /public. Tanpa ini Vite menulis ulang href
+  // jadi /app/favicon.svg yang dijawab 404 oleh route /app → favicon tidak muncul.
+  publicDir: false,
   resolve: { alias: { src: resolve(__dirname, 'src') } },
   plugins: [react()],
   build: {
